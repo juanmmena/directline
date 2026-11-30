@@ -5,12 +5,16 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.History
@@ -39,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -108,6 +113,7 @@ fun DirectlineApp(
     { showBottomBar, modifier ->
       Scaffold(
         modifier = modifier,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         bottomBar = {
           Column(modifier = Modifier.fillMaxWidth()) {
@@ -121,8 +127,14 @@ fun DirectlineApp(
                   NavigationBarItem(
                     selected = selected,
                     onClick = { navigateToTab(tab) },
-                    icon = { Icon(tab.icon, contentDescription = tab.label) },
-                    label = { Text(tab.label, maxLines = 1) },
+                    icon = { Icon(tab.icon, contentDescription = null) },
+                    label = {
+                      Text(
+                        text = tab.label,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                      )
+                    },
                   )
                 }
               }
@@ -133,7 +145,9 @@ fun DirectlineApp(
         NavHost(
           navController = navController,
           startDestination = DirectlineTab.HOME.route,
-          modifier = Modifier.padding(innerPadding),
+          modifier = Modifier
+            .padding(innerPadding)
+            .consumeWindowInsets(innerPadding),
         ) {
           composable(DirectlineTab.HOME.route) {
             HomeScreen(
@@ -174,24 +188,36 @@ fun DirectlineApp(
         PermanentNavigationDrawer(
           drawerContent = {
             PermanentDrawerSheet(modifier = Modifier.width(240.dp)) {
-              Row(
-                modifier = Modifier.padding(DirectlineSpacing.md),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+              Column(
+                modifier = Modifier
+                  .fillMaxSize()
+                  .verticalScroll(rememberScrollState()),
               ) {
-                DirectlineLogoMark(size = 36.dp)
-                Text("Directline", style = MaterialTheme.typography.titleLarge)
-              }
-              Spacer(modifier = Modifier.height(DirectlineSpacing.sm))
-              DirectlineTab.entries.forEach { tab ->
-                val selected = currentDestination?.hierarchy?.any { it.route == tab.route } == true
-                NavigationDrawerItem(
-                  selected = selected,
-                  onClick = { navigateToTab(tab) },
-                  icon = { Icon(tab.icon, contentDescription = null) },
-                  label = { Text(tab.label) },
-                  modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
-                )
+                Row(
+                  modifier = Modifier.padding(DirectlineSpacing.md),
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                  DirectlineLogoMark(size = 36.dp)
+                  Text("Directline", style = MaterialTheme.typography.titleLarge)
+                }
+                Spacer(modifier = Modifier.height(DirectlineSpacing.sm))
+                DirectlineTab.entries.forEach { tab ->
+                  val selected = currentDestination?.hierarchy?.any { it.route == tab.route } == true
+                  NavigationDrawerItem(
+                    selected = selected,
+                    onClick = { navigateToTab(tab) },
+                    icon = { Icon(tab.icon, contentDescription = null) },
+                    label = {
+                      Text(
+                        text = tab.label,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                      )
+                    },
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
+                  )
+                }
               }
             }
           },
@@ -215,8 +241,14 @@ fun DirectlineApp(
               NavigationRailItem(
                 selected = selected,
                 onClick = { navigateToTab(tab) },
-                icon = { Icon(tab.icon, contentDescription = tab.label) },
-                label = { Text(tab.label, maxLines = 1) },
+                icon = { Icon(tab.icon, contentDescription = null) },
+                label = {
+                  Text(
+                    text = tab.label,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                  )
+                },
               )
             }
           }

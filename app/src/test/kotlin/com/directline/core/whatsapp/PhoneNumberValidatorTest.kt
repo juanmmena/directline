@@ -1,6 +1,7 @@
 package com.directline.core.whatsapp
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -71,5 +72,31 @@ class PhoneNumberValidatorTest {
     assertEquals("\uD83C\uDDE8\uD83C\uDDF4", CountryInfo("CO", "Colombia", 57).flagEmoji)
     assertEquals("\uD83C\uDDFA\uD83C\uDDF8", CountryInfo("us", "United States", 1).flagEmoji)
     assertEquals("", CountryInfo("001", "World", 800).flagEmoji)
+  }
+
+  @Test
+  fun `detectCountryFromInternationalInput detects country from bare calling code prefixes`() {
+    val provider = CountryCodeProvider()
+    assertEquals("CO", provider.detectCountryFromInternationalInput("+57")?.isoCode)
+    assertEquals("BR", provider.detectCountryFromInternationalInput("+55")?.isoCode)
+    assertEquals("EC", provider.detectCountryFromInternationalInput("+593")?.isoCode)
+    assertEquals("CO", provider.detectCountryFromInternationalInput("0057 300 123 4567")?.isoCode)
+  }
+
+  @Test
+  fun `detectCountryFromInternationalInput disambiguates shared calling codes and preserves selection on prefix`() {
+    val provider = CountryCodeProvider()
+    val canada = provider.findByIso("CA")
+    assertEquals("CA", provider.detectCountryFromInternationalInput("+1", currentCountry = canada)?.isoCode)
+    assertEquals("US", provider.detectCountryFromInternationalInput("+1 415 555 2671", currentCountry = canada)?.isoCode)
+    assertEquals("CA", provider.detectCountryFromInternationalInput("+1 416 555 0199")?.isoCode)
+  }
+
+  @Test
+  fun `detectCountryFromInternationalInput returns null for local numbers without prefix`() {
+    val provider = CountryCodeProvider()
+    assertNull(provider.detectCountryFromInternationalInput("300 123 4567"))
+    assertNull(provider.detectCountryFromInternationalInput("57"))
+    assertNull(provider.detectCountryFromInternationalInput("+"))
   }
 }

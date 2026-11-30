@@ -1,6 +1,5 @@
 package com.directline.core.designsystem
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,8 +15,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Search
@@ -37,12 +38,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -107,6 +111,7 @@ fun SectionHeader(
       text = title,
       style = MaterialTheme.typography.titleMedium,
       color = MaterialTheme.colorScheme.onSurface,
+      modifier = Modifier.semantics { heading() },
     )
     if (actionLabel != null && onActionClick != null) {
       TextButton(onClick = onActionClick) {
@@ -215,7 +220,7 @@ fun CountryPickerDialog(
   onSelect: (CountryInfo?) -> Unit,
   onDismiss: () -> Unit,
 ) {
-  var query by remember { mutableStateOf("") }
+  var query by rememberSaveable { mutableStateOf("") }
   val filtered = remember(query, countries) {
     val q = query.trim()
     if (q.isEmpty()) {
@@ -244,22 +249,44 @@ fun CountryPickerDialog(
           modifier = Modifier.fillMaxWidth(),
         )
         Spacer(modifier = Modifier.height(DirectlineSpacing.sm))
-        LazyColumn(modifier = Modifier.heightIn(max = 320.dp)) {
+        LazyColumn(
+          modifier = Modifier
+            .weight(1f, fill = false)
+            .heightIn(max = 320.dp),
+        ) {
           if (allowClear) {
             item(key = "clear_country") {
+              val isNoneSelected = selectedIso.isNullOrBlank()
               Row(
                 modifier = Modifier
                   .fillMaxWidth()
                   .heightIn(min = 48.dp)
-                  .clickable {
-                    onSelect(null)
-                    onDismiss()
-                  }
+                  .selectable(
+                    selected = isNoneSelected,
+                    role = Role.RadioButton,
+                    onClick = {
+                      onSelect(null)
+                      onDismiss()
+                    },
+                  )
                   .padding(vertical = 12.dp, horizontal = 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
               ) {
-                Text("None (always require selection)", style = MaterialTheme.typography.bodyMedium)
+                Text(
+                  text = "None (always require selection)",
+                  style = MaterialTheme.typography.bodyMedium,
+                  fontWeight = if (isNoneSelected) FontWeight.SemiBold else FontWeight.Normal,
+                  modifier = Modifier.weight(1f),
+                )
+                if (isNoneSelected) {
+                  Spacer(modifier = Modifier.width(DirectlineSpacing.sm))
+                  Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                  )
+                }
               }
               HorizontalDivider()
             }
@@ -270,10 +297,14 @@ fun CountryPickerDialog(
               modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
-                .clickable {
-                  onSelect(country)
-                  onDismiss()
-                }
+                .selectable(
+                  selected = isSelected,
+                  role = Role.RadioButton,
+                  onClick = {
+                    onSelect(country)
+                    onDismiss()
+                  },
+                )
                 .padding(vertical = 12.dp, horizontal = 4.dp),
               horizontalArrangement = Arrangement.SpaceBetween,
               verticalAlignment = Alignment.CenterVertically,
@@ -282,7 +313,7 @@ fun CountryPickerDialog(
               Text(
                 text = "$flagPrefix${country.name} (${country.isoCode})",
                 style = MaterialTheme.typography.bodyMedium,
-                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                 modifier = Modifier.weight(1f),
               )
               Text(
@@ -290,6 +321,14 @@ fun CountryPickerDialog(
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
               )
+              if (isSelected) {
+                Spacer(modifier = Modifier.width(DirectlineSpacing.sm))
+                Icon(
+                  imageVector = Icons.Default.Check,
+                  contentDescription = null,
+                  tint = MaterialTheme.colorScheme.primary,
+                )
+              }
             }
             HorizontalDivider()
           }

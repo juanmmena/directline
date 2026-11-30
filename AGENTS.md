@@ -31,7 +31,7 @@ Pragmatic MVVM with clean separation of concerns in a single `:app` module (`com
 - `com.directline.core.template` — Template variable extraction, validation, and substitution (`{{name}}`, `{{phone}}`, `{{product}}`, `{{price}}`, `{{date}}`).
 - `com.directline.core.share` — Safe extraction of candidate phone numbers from incoming `ACTION_SEND` text.
 - `com.directline.core.database` — Room database, entities, DAOs.
-- `com.directline.core.datastore` — DataStore preferences (theme, dynamic color, default country, default message).
+- `com.directline.core.datastore` — DataStore preferences (theme, default country, default message).
 - `com.directline.core.designsystem` — Material 3 theme, colors, typography, reusable UI components.
 - `com.directline.core.navigation` — Adaptive navigation (`NavigationBar` / `NavigationRail` / `PermanentNavigationDrawer`) and `NavHost`.
 - `com.directline.domain` — Domain models, repository interfaces, and use cases (`LaunchWhatsAppUseCase`).

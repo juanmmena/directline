@@ -22,6 +22,7 @@ import javax.inject.Inject
 data class SettingsUiState(
   val preferences: UserPreferences = UserPreferences(),
   val defaultCountry: CountryInfo? = null,
+  val countries: List<CountryInfo> = emptyList(),
   val feedbackMessage: String? = null,
   val isFeedbackError: Boolean = false,
 )
@@ -39,17 +40,22 @@ class SettingsViewModel @Inject constructor(
   private val countryCodeProvider: CountryCodeProvider,
 ) : ViewModel() {
 
-  val countries: List<CountryInfo> = countryCodeProvider.allCountries
+  private val countriesState = MutableStateFlow<List<CountryInfo>>(emptyList())
 
   private val transientState = MutableStateFlow(SettingsTransientState())
 
   val uiState: StateFlow<SettingsUiState> = combine(
     preferencesRepository.observePreferences(),
     transientState,
-  ) { prefs, transient ->
+    countriesState,
+  ) { prefs, transient, countries ->
+    val resolvedDefault = prefs.defaultCountryIso
+      .takeIf { it.isNotBlank() }
+      ?.let { iso -> countries.firstOrNull { it.isoCode.equals(iso, ignoreCase = true) } }
     SettingsUiState(
       preferences = prefs,
-      defaultCountry = countryCodeProvider.findByIso(prefs.defaultCountryIso),
+      defaultCountry = resolvedDefault,
+      countries = countries,
       feedbackMessage = transient.feedbackMessage,
       isFeedbackError = transient.isFeedbackError,
     )
@@ -59,12 +65,14 @@ class SettingsViewModel @Inject constructor(
     initialValue = SettingsUiState(),
   )
 
-  fun setThemeMode(mode: ThemeMode) {
-    viewModelScope.launch { preferencesRepository.setThemeMode(mode) }
+  init {
+    viewModelScope.launch {
+      countriesState.value = countryCodeProvider.getAllCountries()
+    }
   }
 
-  fun setDynamicColor(enabled: Boolean) {
-    viewModelScope.launch { preferencesRepository.setDynamicColor(enabled) }
+  fun setThemeMode(mode: ThemeMode) {
+    viewModelScope.launch { preferencesRepository.setThemeMode(mode) }
   }
 
   fun setDefaultCountry(country: CountryInfo?) {

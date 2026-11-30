@@ -38,11 +38,13 @@ data class HomeUiState(
   val incomingSharedNotice: String? = null,
   val recentHistory: List<InteractionHistory> = emptyList(),
   val templates: List<MessageTemplate> = emptyList(),
+  val countries: List<CountryInfo> = emptyList(),
 )
 
 private data class HomeFormState(
   val phoneInput: String = "",
   val selectedCountry: CountryInfo? = null,
+  val validationResult: PhoneNumberValidationResult = PhoneNumberValidationResult.Empty,
   val messageInput: String = "",
   val feedbackMessage: String? = null,
   val isFeedbackError: Boolean = false,
@@ -61,7 +63,7 @@ class HomeViewModel @Inject constructor(
   private val preferencesRepository: PreferencesRepository,
 ) : ViewModel() {
 
-  val countries: List<CountryInfo> = countryCodeProvider.allCountries
+  private val countriesState = MutableStateFlow<List<CountryInfo>>(emptyList())
 
   private val formState = MutableStateFlow(HomeFormState())
 
@@ -69,21 +71,19 @@ class HomeViewModel @Inject constructor(
     formState,
     historyRepository.observeRecentHistory(limit = 5),
     templateRepository.observeTemplates(),
-  ) { form, recent, templates ->
-    val validation = phoneNumberValidator.validate(
-      rawInput = form.phoneInput,
-      selectedCountryIso = form.selectedCountry?.isoCode,
-    )
+    countriesState,
+  ) { form, recent, templates, countries ->
     HomeUiState(
       phoneInput = form.phoneInput,
       selectedCountry = form.selectedCountry,
       messageInput = form.messageInput,
-      validationResult = validation,
+      validationResult = form.validationResult,
       feedbackMessage = form.feedbackMessage,
       isFeedbackError = form.isFeedbackError,
       incomingSharedNotice = form.incomingSharedNotice,
       recentHistory = recent,
       templates = templates,
+      countries = countries,
     )
   }.stateIn(
     scope = viewModelScope,
@@ -93,23 +93,61 @@ class HomeViewModel @Inject constructor(
 
   init {
     viewModelScope.launch {
+      val loadedCountries = countryCodeProvider.getAllCountries()
+      countriesState.value = loadedCountries
       val prefs = preferencesRepository.observePreferences().first()
-      val defaultCountry = countryCodeProvider.findByIso(prefs.defaultCountryIso)
+      val defaultCountry = prefs.defaultCountryIso
+        .takeIf { it.isNotBlank() }
+        ?.let { iso -> loadedCountries.firstOrNull { it.isoCode.equals(iso, ignoreCase = true) } }
       formState.update { current ->
+        val resolvedCountry = current.selectedCountry ?: defaultCountry
         current.copy(
-          selectedCountry = current.selectedCountry ?: defaultCountry,
+          selectedCountry = resolvedCountry,
+          validationResult = validatePhone(current.phoneInput, resolvedCountry),
           messageInput = current.messageInput.ifBlank { prefs.defaultMessagePrefix },
         )
       }
     }
   }
 
+  private fun validatePhone(rawInput: String, country: CountryInfo?): PhoneNumberValidationResult =
+    phoneNumberValidator.validate(
+      rawInput = rawInput,
+      selectedCountryIso = country?.isoCode,
+    )
+
+  private fun resolveCountryForInput(
+    rawInput: String,
+    currentCountry: CountryInfo?,
+  ): CountryInfo? {
+    val countries = countriesState.value.ifEmpty { countryCodeProvider.allCountries }
+    return countryCodeProvider.detectCountryFromInternationalInput(
+      rawInput = rawInput,
+      currentCountry = currentCountry,
+      countries = countries,
+    ) ?: currentCountry
+  }
+
   fun onPhoneInputChanged(value: String) {
-    formState.update { it.copy(phoneInput = value, feedbackMessage = null) }
+    formState.update {
+      val resolvedCountry = resolveCountryForInput(value, it.selectedCountry)
+      it.copy(
+        phoneInput = value,
+        selectedCountry = resolvedCountry,
+        validationResult = validatePhone(value, resolvedCountry),
+        feedbackMessage = null,
+      )
+    }
   }
 
   fun onCountrySelected(country: CountryInfo?) {
-    formState.update { it.copy(selectedCountry = country, feedbackMessage = null) }
+    formState.update {
+      it.copy(
+        selectedCountry = country,
+        validationResult = validatePhone(it.phoneInput, country),
+        feedbackMessage = null,
+      )
+    }
   }
 
   fun onMessageInputChanged(value: String) {
@@ -120,6 +158,7 @@ class HomeViewModel @Inject constructor(
     formState.update {
       it.copy(
         phoneInput = "",
+        validationResult = PhoneNumberValidationResult.Empty,
         messageInput = "",
         feedbackMessage = null,
         incomingSharedNotice = null,
@@ -139,8 +178,11 @@ class HomeViewModel @Inject constructor(
     val extracted = sharedTextPhoneExtractor.extract(sharedText)
     if (extracted.extractedPhoneNumber != null) {
       formState.update {
+        val resolvedCountry = resolveCountryForInput(extracted.extractedPhoneNumber, it.selectedCountry)
         it.copy(
           phoneInput = extracted.extractedPhoneNumber,
+          selectedCountry = resolvedCountry,
+          validationResult = validatePhone(extracted.extractedPhoneNumber, resolvedCountry),
           incomingSharedNotice = "Shared number loaded for review. Verify the number and country before opening WhatsApp.",
           feedbackMessage = null,
         )
@@ -157,8 +199,11 @@ class HomeViewModel @Inject constructor(
 
   fun prefillFromHistory(phoneE164: String, message: String? = null) {
     formState.update {
+      val resolvedCountry = resolveCountryForInput(phoneE164, it.selectedCountry)
       it.copy(
         phoneInput = phoneE164,
+        selectedCountry = resolvedCountry,
+        validationResult = validatePhone(phoneE164, resolvedCountry),
         messageInput = message ?: it.messageInput,
         feedbackMessage = null,
       )
