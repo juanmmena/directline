@@ -329,7 +329,7 @@ fun CountryPickerBottomSheet(
       OutlinedTextField(
         value = query,
         onValueChange = { query = it },
-        placeholder = { Text("Search country or code (+57)") },
+        placeholder = { Text(stringResource(R.string.action_search)) },
         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
         trailingIcon = {
           if (query.isNotEmpty()) {

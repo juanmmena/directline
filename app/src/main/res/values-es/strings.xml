@@ -21,6 +21,7 @@
     <string name="action_open">Abrir</string>
     <string name="action_use">Usar</string>
     <string name="action_paste">Pegar</string>
+    <string name="action_search">Buscar</string>
     <string name="action_see_all">Ver todo</string>
     <string name="label_default">Predet.</string>
     <string name="label_none">Ninguno</string>
@@ -72,7 +73,7 @@
     <!-- History -->
     <string name="history_stored_local">Guardado solo en este dispositivo.</string>
     <string name="history_clear_all">Limpiar todo</string>
-    <string name="history_search_placeholder">Buscar número o mensaje…</string>
+    <string name="history_search_placeholder">Buscar</string>
     <string name="history_empty_title">Sin historial</string>
     <string name="history_empty_desc">Los chats que abras desde Directline aparecerán aquí.</string>
     <string name="history_no_match_title">Sin coincidencias</string>

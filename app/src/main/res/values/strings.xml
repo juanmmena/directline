@@ -21,6 +21,7 @@
     <string name="action_open">Open</string>
     <string name="action_use">Use</string>
     <string name="action_paste">Paste</string>
+    <string name="action_search">Search</string>
     <string name="action_see_all">See all</string>
     <string name="label_default">Default</string>
     <string name="label_none">None</string>
@@ -72,7 +73,7 @@
     <!-- History -->
     <string name="history_stored_local">Stored only on this device.</string>
     <string name="history_clear_all">Clear All</string>
-    <string name="history_search_placeholder">Search phone number or message…</string>
+    <string name="history_search_placeholder">Search</string>
     <string name="history_empty_title">No history yet</string>
     <string name="history_empty_desc">Chats you open from Directline will appear here.</string>
     <string name="history_no_match_title">No matching history</string>

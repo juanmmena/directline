@@ -21,6 +21,7 @@
     <string name="action_open">Abrir</string>
     <string name="action_use">Usar</string>
     <string name="action_paste">Colar</string>
+    <string name="action_search">Pesquisar</string>
     <string name="action_see_all">Ver tudo</string>
     <string name="label_default">Padrão</string>
     <string name="label_none">Nenhum</string>
@@ -72,7 +73,7 @@
     <!-- History -->
     <string name="history_stored_local">Armazenado apenas neste dispositivo.</string>
     <string name="history_clear_all">Limpar tudo</string>
-    <string name="history_search_placeholder">Pesquisar número ou mensagem…</string>
+    <string name="history_search_placeholder">Pesquisar</string>
     <string name="history_empty_title">Sem histórico</string>
     <string name="history_empty_desc">As conversas abertas pelo Directline aparecerão aqui.</string>
     <string name="history_no_match_title">Nenhum resultado</string>
