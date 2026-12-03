@@ -51,12 +51,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -89,9 +93,12 @@ fun HomeScreen(
   viewModel: HomeViewModel = hiltViewModel(),
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
-  var showCountryPicker by remember { mutableStateOf(false) }
-  var showTemplatePicker by remember { mutableStateOf(false) }
-  var templateToFill by remember { mutableStateOf<MessageTemplate?>(null) }
+  var showCountryPicker by rememberSaveable { mutableStateOf(false) }
+  var showTemplatePicker by rememberSaveable { mutableStateOf(false) }
+  var templateToFillId by rememberSaveable { mutableStateOf<String?>(null) }
+  val templateToFill = remember(templateToFillId, state.templates) {
+    templateToFillId?.let { id -> state.templates.firstOrNull { it.id == id } }
+  }
 
   LaunchedEffect(incomingSharedText) {
     if (!incomingSharedText.isNullOrBlank()) {
@@ -124,10 +131,13 @@ fun HomeScreen(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
           ) {
             DirectlineLogoMark(size = 32.dp)
-            Text("Directline")
+            Text(
+              text = "Directline",
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
           }
         },
-        windowInsets = WindowInsets(0, 0, 0, 0),
       )
     },
   ) { innerPadding ->
@@ -137,7 +147,7 @@ fun HomeScreen(
         .padding(innerPadding)
         .imePadding(),
     ) {
-      val isTwoPane = maxWidth >= 840.dp
+      val isTwoPane = maxWidth >= 600.dp
 
       if (isTwoPane) {
         Row(
@@ -283,7 +293,7 @@ fun HomeScreen(
 
   if (showCountryPicker) {
     CountryPickerDialog(
-      countries = viewModel.countries,
+      countries = state.countries,
       selectedIso = state.selectedCountry?.isoCode,
       allowClear = true,
       onSelect = viewModel::onCountrySelected,
@@ -299,38 +309,44 @@ fun HomeScreen(
         if (state.templates.isEmpty()) {
           Text("No templates saved yet. Create one in the Templates tab.")
         } else {
-          LazyColumn(modifier = Modifier.heightIn(max = 320.dp)) {
-            items(state.templates, key = { it.id }) { template ->
-              Column(
-                modifier = Modifier
-                  .fillMaxWidth()
-                  .heightIn(min = 48.dp)
-                  .clickable(onClickLabel = "Use ${template.title}") {
-                    showTemplatePicker = false
-                    val vars = viewModel.extractTemplateVariables(template.content)
-                    if (vars.isEmpty()) {
-                      viewModel.applyRenderedTemplate(template.content)
-                    } else {
-                      templateToFill = template
+          Column(modifier = Modifier.fillMaxWidth()) {
+            LazyColumn(
+              modifier = Modifier
+                .weight(1f, fill = false)
+                .heightIn(max = 320.dp),
+            ) {
+              items(state.templates, key = { it.id }) { template ->
+                Column(
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clickable(onClickLabel = "Use ${template.title}") {
+                      showTemplatePicker = false
+                      val vars = viewModel.extractTemplateVariables(template.content)
+                      if (vars.isEmpty()) {
+                        viewModel.applyRenderedTemplate(template.content)
+                      } else {
+                        templateToFillId = template.id
+                      }
                     }
-                  }
-                  .padding(vertical = 10.dp),
-              ) {
-                Text(
-                  text = template.title,
-                  style = MaterialTheme.typography.titleSmall,
-                  maxLines = 1,
-                  overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                  text = template.content,
-                  style = MaterialTheme.typography.bodySmall,
-                  color = MaterialTheme.colorScheme.onSurfaceVariant,
-                  maxLines = 2,
-                  overflow = TextOverflow.Ellipsis,
-                )
+                    .padding(vertical = 10.dp),
+                ) {
+                  Text(
+                    text = template.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                  )
+                  Text(
+                    text = template.content,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                  )
+                }
+                HorizontalDivider()
               }
-              HorizontalDivider()
             }
           }
         }
@@ -361,7 +377,7 @@ fun HomeScreen(
     }
 
     ModalBottomSheet(
-      onDismissRequest = { templateToFill = null },
+      onDismissRequest = { templateToFillId = null },
       sheetState = sheetState,
     ) {
       Column(
@@ -417,7 +433,7 @@ fun HomeScreen(
           modifier = Modifier.fillMaxWidth(),
           horizontalArrangement = Arrangement.End,
         ) {
-          TextButton(onClick = { templateToFill = null }) {
+          TextButton(onClick = { templateToFillId = null }) {
             Text("Cancel")
           }
           Spacer(modifier = Modifier.width(8.dp))
@@ -425,7 +441,7 @@ fun HomeScreen(
             onClick = {
               if (processResult is TemplateProcessResult.Success) {
                 viewModel.applyRenderedTemplate(processResult.renderedMessage)
-                templateToFill = null
+                templateToFillId = null
               }
             },
             enabled = processResult is TemplateProcessResult.Success,
@@ -464,14 +480,19 @@ private fun LauncherCard(
       Text(
         text = "Start a WhatsApp chat",
         style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.semantics { heading() },
       )
 
       val countrySemantics = state.selectedCountry?.let {
         "Country ${it.name}, ${it.formattedCallingCode}. Select country"
       } ?: "Select country calling code"
+      val isPhoneValid = state.validationResult is PhoneNumberValidationResult.Valid
+      val isPhoneError = state.phoneInput.isNotBlank() && !isPhoneValid
+      val supportingFeedback = state.phoneInput.takeIf { it.isNotBlank() }?.let { validationMessage }
+      val fontScale = LocalDensity.current.fontScale
 
       BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val stackPhoneInputs = maxWidth < 320.dp
+        val stackPhoneInputs = maxWidth < 320.dp || fontScale >= 1.3f
         if (stackPhoneInputs) {
           Column(verticalArrangement = Arrangement.spacedBy(DirectlineSpacing.sm)) {
             OutlinedButton(
@@ -493,8 +514,9 @@ private fun LauncherCard(
             }
             PhoneNumberField(
               value = state.phoneInput,
-              isError = state.phoneInput.isNotBlank() &&
-                state.validationResult !is PhoneNumberValidationResult.Valid,
+              isError = isPhoneError,
+              supportingFeedback = supportingFeedback,
+              isValid = isPhoneValid,
               onValueChange = onPhoneChanged,
               modifier = Modifier.fillMaxWidth(),
             )
@@ -524,26 +546,14 @@ private fun LauncherCard(
             }
             PhoneNumberField(
               value = state.phoneInput,
-              isError = state.phoneInput.isNotBlank() &&
-                state.validationResult !is PhoneNumberValidationResult.Valid,
+              isError = isPhoneError,
+              supportingFeedback = supportingFeedback,
+              isValid = isPhoneValid,
               onValueChange = onPhoneChanged,
               modifier = Modifier.weight(1f),
             )
           }
         }
-      }
-
-      if (state.phoneInput.isNotBlank()) {
-        val isValid = state.validationResult is PhoneNumberValidationResult.Valid
-        Text(
-          text = validationMessage,
-          style = MaterialTheme.typography.bodySmall,
-          color = if (isValid) {
-            MaterialTheme.colorScheme.primary
-          } else {
-            MaterialTheme.colorScheme.error
-          },
-        )
       }
 
       OutlinedTextField(
@@ -600,6 +610,8 @@ private fun LauncherCard(
 private fun PhoneNumberField(
   value: String,
   isError: Boolean,
+  supportingFeedback: String?,
+  isValid: Boolean,
   onValueChange: (String) -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -615,6 +627,15 @@ private fun PhoneNumberField(
         IconButton(onClick = { onValueChange("") }) {
           Icon(Icons.Default.Clear, contentDescription = "Clear phone number")
         }
+      }
+    },
+    supportingText = supportingFeedback?.let { msg ->
+      {
+        Text(
+          text = msg,
+          color = if (isValid) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+          modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
       }
     },
     isError = isError,
@@ -660,7 +681,6 @@ private fun RecentHistoryCard(
         Text(
           text = label,
           style = MaterialTheme.typography.titleSmall,
-          fontWeight = FontWeight.SemiBold,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )

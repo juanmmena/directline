@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -34,10 +35,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -57,7 +58,11 @@ fun HistoryScreen(
   viewModel: HistoryViewModel = hiltViewModel(),
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
-  var showClearConfirm by remember { mutableStateOf(false) }
+  var showClearConfirm by rememberSaveable { mutableStateOf(false) }
+  var pendingDeleteItemId by rememberSaveable { mutableStateOf<String?>(null) }
+  val pendingDeleteItem = remember(pendingDeleteItemId, state.items) {
+    pendingDeleteItemId?.let { id -> state.items.firstOrNull { it.id == id } }
+  }
 
   LaunchedEffect(state.feedbackMessage) {
     state.feedbackMessage?.let { msg ->
@@ -71,7 +76,6 @@ fun HistoryScreen(
     topBar = {
       TopAppBar(
         title = { Text("History") },
-        windowInsets = WindowInsets(0, 0, 0, 0),
         actions = {
           if (state.items.isNotEmpty()) {
             TextButton(onClick = { showClearConfirm = true }) {
@@ -128,7 +132,6 @@ fun HistoryScreen(
                   Text(
                     text = label,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                   )
@@ -146,6 +149,7 @@ fun HistoryScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                   )
                 }
+                Spacer(modifier = Modifier.width(DirectlineSpacing.sm))
                 IconButton(
                   onClick = { onBeforeWhatsAppLaunch { viewModel.reopenDestination(item) } },
                 ) {
@@ -155,7 +159,8 @@ fun HistoryScreen(
                     tint = MaterialTheme.colorScheme.primary,
                   )
                 }
-                IconButton(onClick = { viewModel.deleteItem(item.id) }) {
+                Spacer(modifier = Modifier.width(DirectlineSpacing.sm))
+                IconButton(onClick = { pendingDeleteItemId = item.id }) {
                   Icon(
                     imageVector = Icons.Default.Delete,
                     contentDescription = "Delete history record for $label",
@@ -180,12 +185,43 @@ fun HistoryScreen(
             viewModel.clearHistory()
             showClearConfirm = false
           },
+          colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.error,
+            contentColor = MaterialTheme.colorScheme.onError,
+          ),
         ) {
           Text("Clear")
         }
       },
       dismissButton = {
         TextButton(onClick = { showClearConfirm = false }) {
+          Text("Cancel")
+        }
+      },
+    )
+  }
+
+  pendingDeleteItem?.let { item ->
+    AlertDialog(
+      onDismissRequest = { pendingDeleteItemId = null },
+      title = { Text("Delete history record?") },
+      text = { Text("Remove the launch attempt for ${item.phoneNumberSnapshot}?") },
+      confirmButton = {
+        Button(
+          onClick = {
+            viewModel.deleteItem(item.id)
+            pendingDeleteItemId = null
+          },
+          colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.error,
+            contentColor = MaterialTheme.colorScheme.onError,
+          ),
+        ) {
+          Text("Delete")
+        }
+      },
+      dismissButton = {
+        TextButton(onClick = { pendingDeleteItemId = null }) {
           Text("Cancel")
         }
       },

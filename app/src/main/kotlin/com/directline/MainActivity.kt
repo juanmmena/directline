@@ -64,7 +64,6 @@ class MainActivity : ComponentActivity() {
 
       DirectlineTheme(
         themeMode = prefs.themeMode,
-        dynamicColor = prefs.dynamicColor,
       ) {
         Surface(
           modifier = Modifier.fillMaxSize(),

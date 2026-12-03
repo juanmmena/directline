@@ -3,6 +3,8 @@ package com.directline.core.whatsapp
 import com.google.i18n.phonenumbers.NumberParseException
 import com.google.i18n.phonenumbers.PhoneNumberUtil
 import com.google.i18n.phonenumbers.Phonenumber
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -70,6 +72,64 @@ class CountryCodeProvider @Inject constructor() {
         }
       }
       .sortedBy { it.name }
+  }
+
+  suspend fun getAllCountries(): List<CountryInfo> = withContext(Dispatchers.Default) {
+    allCountries
+  }
+
+  suspend fun findByIsoAsync(isoCode: String?): CountryInfo? {
+    if (isoCode.isNullOrBlank()) return null
+    val normalized = isoCode.trim().uppercase(Locale.ROOT)
+    return getAllCountries().firstOrNull { it.isoCode == normalized }
+  }
+
+  /**
+   * Detects a [CountryInfo] from an international phone prefix (e.g. "+57", "+55 11...", "0057...").
+   * Returns null for local numbers without an international prefix or when no valid calling code matches.
+   * Preserves [currentCountry] when it already shares the detected calling code and the input cannot yet
+   * disambiguate a specific region (e.g. "+1" while Canada is selected).
+   */
+  fun detectCountryFromInternationalInput(
+    rawInput: String,
+    currentCountry: CountryInfo? = null,
+    countries: List<CountryInfo> = allCountries,
+  ): CountryInfo? {
+    val trimmed = rawInput.trim()
+    val afterPrefix = when {
+      trimmed.startsWith("+") -> trimmed.substring(1)
+      trimmed.startsWith("00") && trimmed.length > 2 -> trimmed.substring(2)
+      else -> return null
+    }
+    val digits = afterPrefix.filter { it.isDigit() }
+    if (digits.isEmpty()) return null
+
+    val disambiguatedRegion = runCatching {
+      val parsed = phoneUtil.parse("+$digits", null)
+      phoneUtil.getRegionCodeForNumber(parsed)
+    }.getOrNull()
+
+    if (!disambiguatedRegion.isNullOrBlank() &&
+      disambiguatedRegion != "ZZ" &&
+      disambiguatedRegion != "001"
+    ) {
+      countries.firstOrNull { it.isoCode.equals(disambiguatedRegion, ignoreCase = true) }
+        ?.let { return it }
+    }
+
+    val maxLen = minOf(3, digits.length)
+    for (len in 1..maxLen) {
+      val code = digits.substring(0, len).toIntOrNull() ?: continue
+      val region = phoneUtil.getRegionCodeForCountryCode(code)
+      if (!region.isNullOrBlank() && region != "ZZ" && region != "001") {
+        if (currentCountry != null && currentCountry.callingCode == code) {
+          return currentCountry
+        }
+        return countries.firstOrNull { it.isoCode.equals(region, ignoreCase = true) }
+      }
+    }
+
+    return null
   }
 
   fun findByIso(isoCode: String?): CountryInfo? {
