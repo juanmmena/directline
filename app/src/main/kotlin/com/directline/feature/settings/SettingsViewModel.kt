@@ -4,8 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.directline.core.whatsapp.CountryCodeProvider
 import com.directline.core.whatsapp.CountryInfo
+import com.directline.domain.model.AppLanguage
 import com.directline.domain.model.ThemeMode
 import com.directline.domain.model.UserPreferences
+import com.directline.domain.model.WhatsAppClient
 import com.directline.domain.repository.HistoryRepository
 import com.directline.domain.repository.PreferencesRepository
 import com.directline.domain.repository.TemplateRepository
@@ -73,6 +75,19 @@ class SettingsViewModel @Inject constructor(
 
   fun setThemeMode(mode: ThemeMode) {
     viewModelScope.launch { preferencesRepository.setThemeMode(mode) }
+  }
+
+  fun setAppLanguage(language: AppLanguage) {
+    viewModelScope.launch { preferencesRepository.setAppLanguage(language) }
+  }
+
+  fun setDefaultClient(client: WhatsAppClient) {
+    viewModelScope.launch {
+      preferencesRepository.setDefaultClient(client)
+      transientState.update {
+        it.copy(feedbackMessage = "Default client set to ${client.displayName}.", isFeedbackError = false)
+      }
+    }
   }
 
   fun setDefaultCountry(country: CountryInfo?) {

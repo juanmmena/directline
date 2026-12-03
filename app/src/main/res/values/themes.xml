@@ -4,5 +4,5 @@
         <item name="android:windowBackground">@color/directline_window_background</item>
     </style>
 
-    <color name="directline_window_background">#F6FBF9</color>
+    <color name="directline_window_background">#FAF8FF</color>
 </resources>

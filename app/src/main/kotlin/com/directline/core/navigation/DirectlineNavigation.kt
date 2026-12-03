@@ -16,17 +16,19 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Security
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.PermanentDrawerSheet
 import androidx.compose.material3.PermanentNavigationDrawer
 import androidx.compose.material3.Scaffold
@@ -40,9 +42,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.annotation.StringRes
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -51,6 +55,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.directline.R
 import com.directline.core.ads.AdMobBanner
 import com.directline.core.designsystem.DirectlineLogoMark
 import com.directline.core.designsystem.DirectlineSpacing
@@ -62,13 +67,13 @@ import kotlinx.coroutines.launch
 
 enum class DirectlineTab(
   val route: String,
-  val label: String,
+  @param:StringRes val labelRes: Int,
   val icon: ImageVector,
 ) {
-  HOME("home", "Home", Icons.Default.Home),
-  TEMPLATES("templates", "Templates", Icons.Default.Description),
-  HISTORY("history", "History", Icons.Default.History),
-  SETTINGS("settings", "Settings", Icons.Default.Settings),
+  HOME("home", R.string.nav_direct_chat, Icons.AutoMirrored.Filled.Send),
+  TEMPLATES("templates", R.string.nav_templates, Icons.Default.Bookmark),
+  HISTORY("history", R.string.nav_history, Icons.Default.History),
+  SETTINGS("settings", R.string.nav_settings, Icons.Default.Security),
 }
 
 @Composable
@@ -121,7 +126,9 @@ fun DirectlineApp(
               modifier = if (showBottomBar) Modifier else Modifier.navigationBarsPadding(),
             )
             if (showBottomBar) {
-              NavigationBar {
+              NavigationBar(
+                containerColor = MaterialTheme.colorScheme.surface,
+              ) {
                 DirectlineTab.entries.forEach { tab ->
                   val selected = currentDestination?.hierarchy?.any { it.route == tab.route } == true
                   NavigationBarItem(
@@ -130,11 +137,18 @@ fun DirectlineApp(
                     icon = { Icon(tab.icon, contentDescription = null) },
                     label = {
                       Text(
-                        text = tab.label,
+                        text = stringResource(tab.labelRes),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                       )
                     },
+                    colors = NavigationBarItemDefaults.colors(
+                      selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                      selectedTextColor = MaterialTheme.colorScheme.primary,
+                      indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                      unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                      unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    ),
                   )
                 }
               }
@@ -210,7 +224,7 @@ fun DirectlineApp(
                     icon = { Icon(tab.icon, contentDescription = null) },
                     label = {
                       Text(
-                        text = tab.label,
+                        text = stringResource(tab.labelRes),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                       )
@@ -244,11 +258,18 @@ fun DirectlineApp(
                 icon = { Icon(tab.icon, contentDescription = null) },
                 label = {
                   Text(
-                    text = tab.label,
+                    text = stringResource(tab.labelRes),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                   )
                 },
+                colors = NavigationRailItemDefaults.colors(
+                  selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                  selectedTextColor = MaterialTheme.colorScheme.primary,
+                  indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                  unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                  unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
               )
             }
           }

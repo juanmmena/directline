@@ -9,16 +9,19 @@ import com.directline.core.database.entity.MessageTemplateEntity
 import com.directline.core.database.entity.TemplateCategoryEntity
 import com.directline.core.database.entity.TemplateWithCategory
 import com.directline.core.datastore.UserPreferencesDataStore
+import com.directline.domain.model.AppLanguage
 import com.directline.domain.model.InteractionActionType
 import com.directline.domain.model.InteractionHistory
 import com.directline.domain.model.MessageTemplate
 import com.directline.domain.model.TemplateCategory
 import com.directline.domain.model.ThemeMode
 import com.directline.domain.model.UserPreferences
+import com.directline.domain.model.WhatsAppClient
 import com.directline.domain.repository.HistoryRepository
 import com.directline.domain.repository.PreferencesRepository
 import com.directline.domain.repository.TemplateRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.util.UUID
 import javax.inject.Inject
@@ -47,6 +50,7 @@ private fun InteractionHistoryEntity.toDomain(): InteractionHistory = Interactio
 class TemplateRepositoryImpl @Inject constructor(
   private val database: DirectlineDatabase,
   private val templateDao: TemplateDao,
+  private val dataStore: UserPreferencesDataStore,
 ) : TemplateRepository {
 
   override fun observeTemplates(): Flow<List<MessageTemplate>> =
@@ -127,6 +131,65 @@ class TemplateRepositoryImpl @Inject constructor(
       templateDao.deleteAllCategories()
     }
   }
+
+  override suspend fun seedPredefinedTemplatesIfNeeded() {
+    if (dataStore.isTemplatesSeeded()) return
+    // Clean up older retired default templates from earlier app versions without touching user-created ones.
+    val existing = templateDao.observeTemplatesWithCategory().first()
+    existing.forEach { entry ->
+      if (entry.template.title.lowercase() in RetiredPredefinedTitles) {
+        templateDao.deleteTemplate(entry.template.id)
+      }
+    }
+    insertMissingPredefinedTemplates()
+    dataStore.markTemplatesSeeded()
+  }
+
+  override suspend fun restoreDefaultTemplates() {
+    insertMissingPredefinedTemplates()
+    dataStore.markTemplatesSeeded()
+  }
+
+  private suspend fun insertMissingPredefinedTemplates() {
+    val existingTitles = templateDao.observeTemplatesWithCategory()
+      .first()
+      .map { it.template.title.lowercase() }
+      .toSet()
+
+    PredefinedTemplates.forEach { (title, content) ->
+      if (title.lowercase() !in existingTitles) {
+        saveTemplate(
+          id = null,
+          title = title,
+          content = content,
+          categoryName = null,
+        )
+      }
+    }
+  }
+
+  private companion object {
+    val PredefinedTemplates = listOf(
+      "Price / Info Inquiry" to "Hi! I'd like more information about {{product}}.",
+      "Location / Address" to "Hi! Could you please send me your location or address?",
+      "Quick Greeting" to "Hello! Reaching out to you on WhatsApp.",
+    )
+
+    val RetiredPredefinedTitles = setOf(
+      "quick delivery confirmation",
+      "product price quote",
+      "general follow-up",
+      "support ticket update",
+      "delivery address request",
+      "appointment confirmation",
+      "call back later",
+      "delivery update",
+      "price quote",
+      "location request",
+      "on my way",
+      "follow-up",
+    )
+  }
 }
 
 @Singleton
@@ -172,6 +235,10 @@ class PreferencesRepositoryImpl @Inject constructor(
   override fun observePreferences(): Flow<UserPreferences> = dataStore.preferences
 
   override suspend fun setThemeMode(themeMode: ThemeMode) = dataStore.setThemeMode(themeMode)
+
+  override suspend fun setAppLanguage(language: AppLanguage) = dataStore.setAppLanguage(language)
+
+  override suspend fun setDefaultClient(client: WhatsAppClient) = dataStore.setDefaultClient(client)
 
   override suspend fun setDefaultCountryIso(countryIso: String) =
     dataStore.setDefaultCountryIso(countryIso)

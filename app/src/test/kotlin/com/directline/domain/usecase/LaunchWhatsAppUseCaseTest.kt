@@ -11,6 +11,7 @@ import com.directline.core.whatsapp.WhatsAppLaunchResult
 import com.directline.core.whatsapp.WhatsAppLauncher
 import com.directline.domain.model.InteractionActionType
 import com.directline.domain.model.InteractionHistory
+import com.directline.domain.model.WhatsAppClient
 import com.directline.domain.repository.HistoryRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,12 +23,17 @@ import org.junit.Test
 class LaunchWhatsAppUseCaseTest {
 
   private class FakeIntentLauncher(
-    private val resultFactory: (WhatsAppDestination) -> WhatsAppLaunchResult,
+    private val resultFactory: (WhatsAppDestination, WhatsAppClient) -> WhatsAppLaunchResult,
   ) : AndroidIntentLauncher {
     var lastDestination: WhatsAppDestination? = null
-    override fun launch(destination: WhatsAppDestination): WhatsAppLaunchResult {
+    var lastClient: WhatsAppClient? = null
+    override fun launch(
+      destination: WhatsAppDestination,
+      targetClient: WhatsAppClient,
+    ): WhatsAppLaunchResult {
       lastDestination = destination
-      return resultFactory(destination)
+      lastClient = targetClient
+      return resultFactory(destination, targetClient)
     }
   }
 
@@ -55,7 +61,7 @@ class LaunchWhatsAppUseCaseTest {
   }
 
   private fun createUseCase(
-    launcherResult: (WhatsAppDestination) -> WhatsAppLaunchResult,
+    launcherResult: (WhatsAppDestination, WhatsAppClient) -> WhatsAppLaunchResult,
     historyRepo: FakeHistoryRepository,
   ): Pair<LaunchWhatsAppUseCase, FakeIntentLauncher> {
     val parser = PhoneNumberParser()
@@ -71,7 +77,7 @@ class LaunchWhatsAppUseCaseTest {
   fun `valid launch initiates intent and records history snapshot`() = runTest {
     val history = FakeHistoryRepository()
     val (useCase, fakeIntent) = createUseCase(
-      launcherResult = { WhatsAppLaunchResult.LaunchInitiated(it) },
+      launcherResult = { dest, client -> WhatsAppLaunchResult.LaunchInitiated(dest, client) },
       historyRepo = history,
     )
 
@@ -83,15 +89,38 @@ class LaunchWhatsAppUseCaseTest {
 
     assertTrue(result is WhatsAppLaunchResult.LaunchInitiated)
     assertEquals("https://wa.me/573001234567?text=Hello%21", fakeIntent.lastDestination?.url)
+    assertEquals(WhatsAppClient.WHATSAPP, fakeIntent.lastClient)
     assertEquals(1, history.recorded.size)
     assertEquals("+573001234567", history.recorded.first().phoneNumberSnapshot)
+  }
+
+  @Test
+  fun `WhatsApp Business launch forwards WHATSAPP_BUSINESS client`() = runTest {
+    val history = FakeHistoryRepository()
+    val (useCase, fakeIntent) = createUseCase(
+      launcherResult = { dest, client -> WhatsAppLaunchResult.LaunchInitiated(dest, client) },
+      historyRepo = history,
+    )
+
+    val result = useCase(
+      rawPhoneNumber = "+55 11 98765 4321",
+      selectedCountryIso = null,
+      message = "Price quote",
+      targetClient = WhatsAppClient.WHATSAPP_BUSINESS,
+    )
+
+    assertTrue(result is WhatsAppLaunchResult.LaunchInitiated)
+    assertEquals(WhatsAppClient.WHATSAPP_BUSINESS, fakeIntent.lastClient)
+    assertEquals("com.whatsapp.w4b", fakeIntent.lastClient?.packageName)
+    assertEquals("https://wa.me/5511987654321?text=Price%20quote", fakeIntent.lastDestination?.url)
+    assertEquals(1, history.recorded.size)
   }
 
   @Test
   fun `invalid phone rejects without recording history`() = runTest {
     val history = FakeHistoryRepository()
     val (useCase, _) = createUseCase(
-      launcherResult = { WhatsAppLaunchResult.LaunchInitiated(it) },
+      launcherResult = { dest, client -> WhatsAppLaunchResult.LaunchInitiated(dest, client) },
       historyRepo = history,
     )
 
@@ -109,7 +138,7 @@ class LaunchWhatsAppUseCaseTest {
   fun `unavailable application returns ApplicationUnavailable and does not record history`() = runTest {
     val history = FakeHistoryRepository()
     val (useCase, _) = createUseCase(
-      launcherResult = { WhatsAppLaunchResult.ApplicationUnavailable },
+      launcherResult = { _, _ -> WhatsAppLaunchResult.ApplicationUnavailable },
       historyRepo = history,
     )
 
