@@ -160,4 +160,10 @@
     <string name="legal_terms_guarantee_body">O Directline não pode verificar se um número possui uma conta ativa do WhatsApp nem confirmar a entrega ou leitura de mensagens. O histórico local registra apenas tentativas de abertura.</string>
     <string name="legal_terms_liability_title">Isenção de responsabilidade</string>
     <string name="legal_terms_liability_body">O Directline é fornecido \"como está\", sem garantias de qualquer tipo. O Directline não é afiliado à WhatsApp LLC nem à Meta Platforms, Inc., e não se responsabiliza por serviços de terceiros, disponibilidade de mensagens ou ações realizadas em aplicativos externos.</string>
+
+    <!-- Home Screen Widget -->
+    <string name="widget_description">Inicie uma conversa no WhatsApp rapidamente ou cole um número copiado no Directline.</string>
+    <string name="widget_subtitle">Chat rápido no WhatsApp</string>
+    <string name="widget_action_new_chat">Novo chat</string>
+    <string name="widget_action_paste">Colar número</string>
 </resources>

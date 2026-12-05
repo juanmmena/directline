@@ -1,5 +1,6 @@
 package com.directline
 
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
@@ -39,6 +40,7 @@ import com.directline.core.security.AppLockScreen
 import com.directline.domain.model.AppLanguage
 import com.directline.domain.model.UserPreferences
 import com.directline.domain.repository.PreferencesRepository
+import com.directline.widget.DirectlineWidgetProvider
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.util.Locale
@@ -54,6 +56,7 @@ class MainActivity : FragmentActivity() {
   lateinit var interstitialAdManager: InterstitialAdManager
 
   private val incomingSharedText = MutableStateFlow<String?>(null)
+  private var pendingClipboardPaste = false
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
@@ -211,12 +214,42 @@ class MainActivity : FragmentActivity() {
     extractSharedText(intent)
   }
 
+  override fun onWindowFocusChanged(hasFocus: Boolean) {
+    super.onWindowFocusChanged(hasFocus)
+    if (hasFocus && pendingClipboardPaste) {
+      consumePendingClipboardPaste()
+    }
+  }
+
   private fun extractSharedText(intent: Intent?) {
     if (intent?.action == Intent.ACTION_SEND && intent.type == "text/plain") {
       val shared = intent.getStringExtra(Intent.EXTRA_TEXT)
       if (!shared.isNullOrBlank()) {
         incomingSharedText.value = shared
       }
+    }
+    if (intent?.getStringExtra(DirectlineWidgetProvider.EXTRA_WIDGET_ACTION) ==
+      DirectlineWidgetProvider.ACTION_PASTE_NUMBER
+    ) {
+      intent.removeExtra(DirectlineWidgetProvider.EXTRA_WIDGET_ACTION)
+      pendingClipboardPaste = true
+      if (hasWindowFocus()) {
+        consumePendingClipboardPaste()
+      }
+    }
+  }
+
+  private fun consumePendingClipboardPaste() {
+    pendingClipboardPaste = false
+    val clipboard = getSystemService(CLIPBOARD_SERVICE) as? ClipboardManager
+    val clip = clipboard?.primaryClip
+    val text = if (clip != null && clip.itemCount > 0) {
+      clip.getItemAt(0)?.coerceToText(this)?.toString()
+    } else {
+      null
+    }
+    if (!text.isNullOrBlank()) {
+      incomingSharedText.value = text
     }
   }
 }

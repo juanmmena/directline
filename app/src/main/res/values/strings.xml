@@ -160,4 +160,10 @@
     <string name="legal_terms_guarantee_body">Directline cannot verify whether a phone number has an active WhatsApp account and cannot confirm message delivery or read status. Local history records represent launch attempts only.</string>
     <string name="legal_terms_liability_title">Disclaimer &amp; liability</string>
     <string name="legal_terms_liability_body">Directline is provided \"as is\" without warranties of any kind. Directline is not affiliated with WhatsApp LLC or Meta Platforms, Inc., and is not responsible for third-party services, messaging availability, or actions taken inside external apps.</string>
+
+    <!-- Home Screen Widget -->
+    <string name="widget_description">Quickly start a WhatsApp chat or paste a copied number into Directline.</string>
+    <string name="widget_subtitle">Quick WhatsApp Chat</string>
+    <string name="widget_action_new_chat">New Chat</string>
+    <string name="widget_action_paste">Paste Number</string>
 </resources>
