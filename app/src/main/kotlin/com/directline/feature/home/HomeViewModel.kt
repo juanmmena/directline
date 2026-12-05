@@ -174,7 +174,12 @@ class HomeViewModel @Inject constructor(
   }
 
   fun onMessageInputChanged(value: String) {
-    formState.update { it.copy(messageInput = value, feedbackMessage = null) }
+    formState.update {
+      it.copy(
+        messageInput = value.take(WhatsAppDestinationBuilder.MAX_MESSAGE_LENGTH),
+        feedbackMessage = null,
+      )
+    }
   }
 
   fun clearForm() {
@@ -236,7 +241,7 @@ class HomeViewModel @Inject constructor(
   fun applyRenderedTemplate(renderedMessage: String) {
     formState.update {
       it.copy(
-        messageInput = renderedMessage,
+        messageInput = renderedMessage.take(WhatsAppDestinationBuilder.MAX_MESSAGE_LENGTH),
         feedbackMessage = "Template applied to message.",
         isFeedbackError = false,
       )

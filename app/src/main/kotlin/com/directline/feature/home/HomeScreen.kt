@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Dialpad
@@ -45,7 +46,6 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Store
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -367,61 +367,85 @@ fun HomeScreen(
   }
 
   if (showTemplatePicker) {
-    AlertDialog(
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
       onDismissRequest = { showTemplatePicker = false },
-      title = { Text("Choose Template") },
-      text = {
+      sheetState = sheetState,
+    ) {
+      Column(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(horizontal = DirectlineSpacing.md)
+          .padding(bottom = DirectlineSpacing.lg),
+      ) {
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Text(
+            text = stringResource(R.string.home_choose_template),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.semantics { heading() },
+          )
+          IconButton(onClick = { showTemplatePicker = false }) {
+            Icon(
+              imageVector = Icons.Default.Close,
+              contentDescription = stringResource(R.string.action_close),
+            )
+          }
+        }
+        Spacer(modifier = Modifier.height(DirectlineSpacing.sm))
         if (state.templates.isEmpty()) {
-          Text("No templates saved yet. Create one in the Templates tab.")
+          Text(
+            text = stringResource(R.string.home_no_templates_yet),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(vertical = DirectlineSpacing.md),
+          )
         } else {
-          Column(modifier = Modifier.fillMaxWidth()) {
-            LazyColumn(
-              modifier = Modifier
-                .weight(1f, fill = false)
-                .heightIn(max = 320.dp),
-            ) {
-              items(state.templates, key = { it.id }) { template ->
-                Column(
-                  modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .clickable(onClickLabel = "Use ${template.title}") {
-                      showTemplatePicker = false
-                      val vars = viewModel.extractTemplateVariables(template.content)
-                      if (vars.isEmpty()) {
-                        viewModel.applyRenderedTemplate(template.content)
-                      } else {
-                        templateToFillId = template.id
-                      }
+          val useLabel = stringResource(R.string.action_use)
+          LazyColumn(
+            modifier = Modifier
+              .fillMaxWidth()
+              .heightIn(max = 420.dp),
+          ) {
+            items(state.templates, key = { it.id }) { template ->
+              Column(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .heightIn(min = 48.dp)
+                  .clickable(onClickLabel = "$useLabel ${template.title}") {
+                    showTemplatePicker = false
+                    val vars = viewModel.extractTemplateVariables(template.content)
+                    if (vars.isEmpty()) {
+                      viewModel.applyRenderedTemplate(template.content)
+                    } else {
+                      templateToFillId = template.id
                     }
-                    .padding(vertical = 10.dp),
-                ) {
-                  Text(
-                    text = template.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                  )
-                  Text(
-                    text = template.content,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                  )
-                }
-                HorizontalDivider()
+                  }
+                  .padding(vertical = 10.dp),
+              ) {
+                Text(
+                  text = template.title,
+                  style = MaterialTheme.typography.titleSmall,
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                  text = template.content,
+                  style = MaterialTheme.typography.bodySmall,
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  maxLines = 2,
+                  overflow = TextOverflow.Ellipsis,
+                )
               }
+              HorizontalDivider()
             }
           }
         }
-      },
-      confirmButton = {
-        TextButton(onClick = { showTemplatePicker = false }) {
-          Text("Close")
-        }
-      },
-    )
+      }
+    }
   }
 
   templateToFill?.let { template ->
@@ -455,7 +479,7 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(DirectlineSpacing.sm),
       ) {
         Text(
-          text = "Fill Template: ${template.title}",
+          text = stringResource(R.string.templates_fill_title, template.title),
           style = MaterialTheme.typography.titleLarge,
           maxLines = 2,
           overflow = TextOverflow.Ellipsis,
@@ -470,7 +494,10 @@ fun HomeScreen(
           )
         }
         Spacer(modifier = Modifier.height(4.dp))
-        Text("Preview", style = MaterialTheme.typography.labelLarge)
+        Text(
+          text = stringResource(R.string.templates_preview),
+          style = MaterialTheme.typography.labelLarge,
+        )
         val previewText = when (processResult) {
           is TemplateProcessResult.Success -> processResult.renderedMessage
           is TemplateProcessResult.MissingVariables -> processResult.partialPreview
@@ -489,7 +516,10 @@ fun HomeScreen(
         }
         if (processResult is TemplateProcessResult.MissingVariables) {
           Text(
-            text = "Fill all variables: ${processResult.missingKeys.joinToString(", ")}",
+            text = stringResource(
+              R.string.templates_missing_vars,
+              processResult.missingKeys.joinToString(", "),
+            ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.error,
           )
@@ -499,7 +529,7 @@ fun HomeScreen(
           horizontalArrangement = Arrangement.End,
         ) {
           TextButton(onClick = { templateToFillId = null }) {
-            Text("Cancel")
+            Text(stringResource(R.string.action_cancel))
           }
           Spacer(modifier = Modifier.width(8.dp))
           Button(
@@ -511,7 +541,7 @@ fun HomeScreen(
             },
             enabled = processResult is TemplateProcessResult.Success,
           ) {
-            Text("Apply")
+            Text(stringResource(R.string.action_apply))
           }
         }
       }
@@ -819,7 +849,11 @@ private fun DirectChatContent(
           Text(
             text = "${state.messageInput.length} / ${WhatsAppDestinationBuilder.MAX_MESSAGE_LENGTH}",
             style = DirectlineMonoText.labelCodeSm,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (state.messageInput.length >= WhatsAppDestinationBuilder.MAX_MESSAGE_LENGTH) {
+              MaterialTheme.colorScheme.error
+            } else {
+              MaterialTheme.colorScheme.onSurfaceVariant
+            },
           )
         }
 
@@ -943,7 +977,7 @@ private fun DirectChatContent(
                   modifier = Modifier.size(14.dp),
                 )
                 Text(
-                  text = "Copy",
+                  text = stringResource(R.string.action_copy),
                   style = MaterialTheme.typography.labelMedium,
                   fontWeight = FontWeight.SemiBold,
                   color = MaterialTheme.colorScheme.primary,
@@ -959,7 +993,7 @@ private fun DirectChatContent(
             horizontalArrangement = Arrangement.End,
           ) {
             TextButton(onClick = onClearForm) {
-              Text("Clear draft")
+              Text(stringResource(R.string.home_clear_draft))
             }
           }
         }

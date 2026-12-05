@@ -10,6 +10,7 @@
     <!-- Common -->
     <string name="action_cancel">Cancel</string>
     <string name="action_close">Close</string>
+    <string name="action_apply">Apply</string>
     <string name="action_save">Save</string>
     <string name="action_copy">Copy</string>
     <string name="action_edit">Edit</string>
@@ -118,6 +119,8 @@
     <string name="legal_about_features_body">• International phone number validation and E.164 normalization.\n• Direct targeting for WhatsApp and WhatsApp Business.\n• Reusable message templates with variable placeholders.\n• Local history of launch attempts stored only on your device.</string>
     <string name="legal_about_independence_title">Independence notice</string>
     <string name="legal_about_independence_body">Directline is an independent application and is not affiliated with, endorsed by, or sponsored by WhatsApp LLC or Meta Platforms, Inc.</string>
+    <string name="legal_about_contact_title">Contact</string>
+    <string name="legal_about_contact_body">For support, questions, or feedback, contact: juanmamena2005@gmail.com</string>
 
     <!-- Legal Sheets: Privacy -->
     <string name="legal_privacy_storage_title">Local-first data storage</string>

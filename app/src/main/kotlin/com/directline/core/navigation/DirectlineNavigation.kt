@@ -19,7 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -73,7 +73,7 @@ enum class DirectlineTab(
   HOME("home", R.string.nav_direct_chat, Icons.AutoMirrored.Filled.Send),
   TEMPLATES("templates", R.string.nav_templates, Icons.Default.Bookmark),
   HISTORY("history", R.string.nav_history, Icons.Default.History),
-  SETTINGS("settings", R.string.nav_settings, Icons.Default.Security),
+  SETTINGS("settings", R.string.nav_settings, Icons.Default.Settings),
 }
 
 @Composable

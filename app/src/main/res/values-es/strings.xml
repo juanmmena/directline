@@ -10,6 +10,7 @@
     <!-- Common -->
     <string name="action_cancel">Cancelar</string>
     <string name="action_close">Cerrar</string>
+    <string name="action_apply">Aplicar</string>
     <string name="action_save">Guardar</string>
     <string name="action_copy">Copiar</string>
     <string name="action_edit">Editar</string>
@@ -118,6 +119,8 @@
     <string name="legal_about_features_body">• Validación internacional de números y normalización E.164.\n• Apertura directa en WhatsApp y WhatsApp Business.\n• Plantillas de mensajes reutilizables con variables.\n• Historial local de aperturas guardado solo en tu dispositivo.</string>
     <string name="legal_about_independence_title">Aviso de independencia</string>
     <string name="legal_about_independence_body">Directline es una aplicación independiente y no está afiliada, respaldada ni patrocinada por WhatsApp LLC ni por Meta Platforms, Inc.</string>
+    <string name="legal_about_contact_title">Contacto</string>
+    <string name="legal_about_contact_body">Para soporte, preguntas o comentarios, escribe a: juanmamena2005@gmail.com</string>
 
     <!-- Legal Sheets: Privacy -->
     <string name="legal_privacy_storage_title">Almacenamiento local</string>

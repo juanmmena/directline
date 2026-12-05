@@ -662,6 +662,10 @@ private fun LegalInfoBottomSheet(
             title = stringResource(R.string.legal_about_independence_title),
             body = stringResource(R.string.legal_about_independence_body),
           )
+          LegalSection(
+            title = stringResource(R.string.legal_about_contact_title),
+            body = stringResource(R.string.legal_about_contact_body),
+          )
         }
 
         LegalSheet.PRIVACY -> {

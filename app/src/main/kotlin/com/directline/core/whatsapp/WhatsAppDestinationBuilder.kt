@@ -30,7 +30,7 @@ class WhatsAppDestinationBuilder @Inject constructor(
 ) {
   companion object {
     const val BASE_URL = "https://wa.me/"
-    const val MAX_MESSAGE_LENGTH = 4096
+    const val MAX_MESSAGE_LENGTH = 500
     private val E164_REGEX = Regex("^\\+[1-9]\\d{6,14}$")
   }
 
