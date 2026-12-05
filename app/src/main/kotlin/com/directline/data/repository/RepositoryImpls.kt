@@ -349,5 +349,8 @@ class PreferencesRepositoryImpl @Inject constructor(
   override suspend fun setDefaultMessagePrefix(prefix: String) =
     dataStore.setDefaultMessagePrefix(prefix)
 
+  override suspend fun setAppLockEnabled(enabled: Boolean) =
+    dataStore.setAppLockEnabled(enabled)
+
   override suspend fun resetPreferences() = dataStore.resetPreferences()
 }

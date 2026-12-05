@@ -1,5 +1,11 @@
 package com.directline.feature.settings
 
+import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -30,8 +36,10 @@ import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.Tune
@@ -51,6 +59,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -65,6 +75,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -81,9 +92,13 @@ import com.directline.core.designsystem.DirectlineLogoMark
 import com.directline.core.designsystem.DirectlineSpacing
 import com.directline.core.designsystem.DirectlineTopBar
 import com.directline.core.designsystem.ReadableWidthContainer
+import com.directline.core.security.AppLockAuthenticator
+import com.directline.core.security.findFragmentActivity
 import com.directline.domain.model.AppLanguage
 import com.directline.domain.model.ThemeMode
 import com.directline.domain.model.WhatsAppClient
+
+private const val SUPPORT_EMAIL = "juanmamena2005@gmail.com"
 
 private enum class LegalSheet {
   ABOUT,
@@ -98,6 +113,7 @@ fun SettingsScreen(
   viewModel: SettingsViewModel = hiltViewModel(),
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
+  val context = LocalContext.current
 
   var showCountryPicker by rememberSaveable { mutableStateOf(false) }
   var showDeleteAllConfirm by rememberSaveable { mutableStateOf(false) }
@@ -419,7 +435,104 @@ fun SettingsScreen(
           }
         }
 
-        // 3. Local Data Card
+        // 3. Security (App Lock) Card
+        item(key = "security_card") {
+          val lockPromptTitle = stringResource(R.string.app_lock_prompt_title)
+          val enableSubtitle = stringResource(R.string.app_lock_verify_enable_subtitle)
+          val disableSubtitle = stringResource(R.string.app_lock_verify_disable_subtitle)
+          val lockEnabledMessage = stringResource(R.string.settings_app_lock_enabled)
+          val lockDisabledMessage = stringResource(R.string.settings_app_lock_disabled)
+          val lockUnavailableMessage = stringResource(R.string.settings_app_lock_unavailable)
+
+          Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(
+              containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+            ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+          ) {
+            Column(
+              modifier = Modifier
+                .fillMaxWidth()
+                .padding(DirectlineSpacing.md),
+              verticalArrangement = Arrangement.spacedBy(DirectlineSpacing.sm),
+            ) {
+              Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+              ) {
+                Icon(
+                  imageVector = Icons.Default.Lock,
+                  contentDescription = null,
+                  tint = MaterialTheme.colorScheme.primary,
+                  modifier = Modifier.size(20.dp),
+                )
+                Text(
+                  text = stringResource(R.string.settings_security),
+                  style = MaterialTheme.typography.titleMedium,
+                  modifier = Modifier.semantics { heading() },
+                )
+              }
+              Row(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .heightIn(min = 56.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+              ) {
+                Column(modifier = Modifier.weight(1f)) {
+                  Text(
+                    text = stringResource(R.string.settings_app_lock_title),
+                    style = MaterialTheme.typography.bodyLarge,
+                  )
+                  Text(
+                    text = stringResource(R.string.settings_app_lock_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                }
+                Spacer(modifier = Modifier.width(DirectlineSpacing.sm))
+                Switch(
+                  checked = state.preferences.appLockEnabled,
+                  onCheckedChange = { targetEnabled ->
+                    val activity = context.findFragmentActivity()
+                    if (activity == null || !AppLockAuthenticator.canAuthenticate(activity)) {
+                      viewModel.showFeedback(lockUnavailableMessage, isError = true)
+                      return@Switch
+                    }
+                    AppLockAuthenticator.authenticate(
+                      activity = activity,
+                      title = lockPromptTitle,
+                      subtitle = if (targetEnabled) enableSubtitle else disableSubtitle,
+                      onSuccess = {
+                        viewModel.setAppLockEnabled(
+                          enabled = targetEnabled,
+                          feedbackMessage = if (targetEnabled) {
+                            lockEnabledMessage
+                          } else {
+                            lockDisabledMessage
+                          },
+                        )
+                      },
+                      onError = { errorMsg ->
+                        if (!errorMsg.isNullOrBlank()) {
+                          viewModel.showFeedback(errorMsg, isError = true)
+                        }
+                      },
+                    )
+                  },
+                  colors = SwitchDefaults.colors(
+                    checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                    checkedTrackColor = MaterialTheme.colorScheme.primary,
+                  ),
+                )
+              }
+            }
+          }
+        }
+
+        // 4. Local Data Card
         item(key = "privacy_card") {
           Card(
             modifier = Modifier.fillMaxWidth(),
@@ -465,7 +578,58 @@ fun SettingsScreen(
           }
         }
 
-        // 4. About & Legal Card
+        // 5. Feedback & Suggestions Card
+        item(key = "feedback_card") {
+          val feedbackSubject = stringResource(
+            R.string.settings_feedback_email_subject,
+            BuildConfig.VERSION_NAME,
+          )
+          val feedbackBody = stringResource(R.string.settings_feedback_email_body)
+          val noEmailAppMessage = stringResource(R.string.settings_feedback_no_email_app)
+
+          Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(
+              containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+            ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+          ) {
+            Column(
+              modifier = Modifier
+                .fillMaxWidth()
+                .padding(DirectlineSpacing.md),
+              verticalArrangement = Arrangement.spacedBy(DirectlineSpacing.xs),
+            ) {
+              Text(
+                text = stringResource(R.string.settings_feedback_section),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.semantics { heading() },
+              )
+              Spacer(modifier = Modifier.height(DirectlineSpacing.xs))
+              SettingsNavigationRow(
+                icon = Icons.Default.Email,
+                title = stringResource(R.string.settings_feedback_title),
+                subtitle = stringResource(R.string.settings_feedback_subtitle),
+                onClick = {
+                  val mailtoUri = Uri.parse(
+                    "mailto:$SUPPORT_EMAIL?subject=${Uri.encode(feedbackSubject)}&body=${Uri.encode(feedbackBody)}",
+                  )
+                  val emailIntent = Intent(Intent.ACTION_SENDTO, mailtoUri)
+                  try {
+                    context.startActivity(emailIntent)
+                  } catch (_: ActivityNotFoundException) {
+                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                    clipboard?.setPrimaryClip(ClipData.newPlainText("Directline Email", SUPPORT_EMAIL))
+                    viewModel.showFeedback(noEmailAppMessage)
+                  }
+                },
+              )
+            }
+          }
+        }
+
+        // 6. About & Legal Card
         item(key = "about_legal_card") {
           Card(
             modifier = Modifier.fillMaxWidth(),

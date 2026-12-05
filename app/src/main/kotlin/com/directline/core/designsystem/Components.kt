@@ -23,7 +23,6 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -105,22 +104,11 @@ fun DirectlineTopBar(
       ) {
         DirectlineLogoMark(size = 34.dp)
         Column {
-          Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-          ) {
-            Text(
-              text = "Directline",
-              style = MaterialTheme.typography.titleMedium,
-              maxLines = 1,
-            )
-            Icon(
-              imageVector = Icons.Default.VerifiedUser,
-              contentDescription = null,
-              tint = MaterialTheme.colorScheme.primary,
-              modifier = Modifier.size(16.dp),
-            )
-          }
+          Text(
+            text = "Directline",
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 1,
+          )
           Text(
             text = subtitle,
             style = DirectlineMonoText.labelCodeSm,

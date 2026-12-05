@@ -105,6 +105,21 @@ class SettingsViewModel @Inject constructor(
     }
   }
 
+  fun setAppLockEnabled(enabled: Boolean, feedbackMessage: String) {
+    viewModelScope.launch {
+      preferencesRepository.setAppLockEnabled(enabled)
+      transientState.update {
+        it.copy(feedbackMessage = feedbackMessage, isFeedbackError = false)
+      }
+    }
+  }
+
+  fun showFeedback(message: String, isError: Boolean = false) {
+    transientState.update {
+      it.copy(feedbackMessage = message, isFeedbackError = isError)
+    }
+  }
+
   fun dismissFeedback() {
     transientState.update { it.copy(feedbackMessage = null) }
   }

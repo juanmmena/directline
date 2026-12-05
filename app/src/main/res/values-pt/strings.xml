@@ -111,6 +111,25 @@
     <string name="settings_privacy_subtitle">Armazenamento local, permissões e anúncios</string>
     <string name="settings_terms_title">Termos de uso</string>
     <string name="settings_terms_subtitle">Termos de uso e aviso do WhatsApp</string>
+    <string name="settings_security">Segurança</string>
+    <string name="settings_app_lock_title">Bloqueio do app</string>
+    <string name="settings_app_lock_subtitle">Proteja o Directline com biometria, PIN, padrão ou senha</string>
+    <string name="settings_app_lock_enabled">Bloqueio do app ativado.</string>
+    <string name="settings_app_lock_disabled">Bloqueio do app desativado.</string>
+    <string name="settings_app_lock_unavailable">Configure primeiro um bloqueio de tela (biometria, PIN, padrão ou senha) nas Configurações do Android.</string>
+    <string name="app_lock_screen_title">O Directline está bloqueado</string>
+    <string name="app_lock_screen_subtitle">Autentique-se com biometria, PIN, padrão ou senha para continuar.</string>
+    <string name="app_lock_unlock_button">Desbloquear</string>
+    <string name="app_lock_prompt_title">Desbloquear Directline</string>
+    <string name="app_lock_prompt_subtitle">Confirme sua identidade para acessar o Directline</string>
+    <string name="app_lock_verify_enable_subtitle">Confirme sua identidade para ativar o bloqueio</string>
+    <string name="app_lock_verify_disable_subtitle">Confirme sua identidade para desativar o bloqueio</string>
+    <string name="settings_feedback_section">Comentários e sugestões</string>
+    <string name="settings_feedback_title">Enviar comentários ou sugestões</string>
+    <string name="settings_feedback_subtitle">Compartilhe recomendações, ideias ou relate um problema por e-mail</string>
+    <string name="settings_feedback_email_subject">Feedback do Directline (v%1$s)</string>
+    <string name="settings_feedback_email_body">Olá,\n\nGostaria de compartilhar o seguinte comentário ou sugestão sobre o Directline:\n\n</string>
+    <string name="settings_feedback_no_email_app">Nenhum app de e-mail encontrado. E-mail copiado: juanmamena2005@gmail.com</string>
 
     <!-- Legal Sheets: About -->
     <string name="legal_about_what_title">O que o Directline faz</string>

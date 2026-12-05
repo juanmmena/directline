@@ -32,6 +32,7 @@ class UserPreferencesDataStore @Inject constructor(
     val DEFAULT_CLIENT = stringPreferencesKey("default_client")
     val DEFAULT_COUNTRY_ISO = stringPreferencesKey("default_country_iso")
     val DEFAULT_MESSAGE_PREFIX = stringPreferencesKey("default_message_prefix")
+    val APP_LOCK_ENABLED = booleanPreferencesKey("app_lock_enabled")
     val TEMPLATES_SEEDED_V3 = booleanPreferencesKey("templates_seeded_v3")
   }
 
@@ -52,6 +53,7 @@ class UserPreferencesDataStore @Inject constructor(
       defaultClient = defaultClient,
       defaultCountryIso = prefs[Keys.DEFAULT_COUNTRY_ISO].orEmpty(),
       defaultMessagePrefix = prefs[Keys.DEFAULT_MESSAGE_PREFIX].orEmpty(),
+      appLockEnabled = prefs[Keys.APP_LOCK_ENABLED] ?: false,
     )
   }
 
@@ -91,6 +93,12 @@ class UserPreferencesDataStore @Inject constructor(
   suspend fun setDefaultMessagePrefix(prefix: String) {
     context.userPreferencesDataStore.edit { prefs ->
       prefs[Keys.DEFAULT_MESSAGE_PREFIX] = prefix
+    }
+  }
+
+  suspend fun setAppLockEnabled(enabled: Boolean) {
+    context.userPreferencesDataStore.edit { prefs ->
+      prefs[Keys.APP_LOCK_ENABLED] = enabled
     }
   }
 

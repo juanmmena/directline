@@ -58,4 +58,5 @@ data class UserPreferences(
   val defaultClient: WhatsAppClient = WhatsAppClient.WHATSAPP,
   val defaultCountryIso: String = "",
   val defaultMessagePrefix: String = "",
+  val appLockEnabled: Boolean = false,
 )

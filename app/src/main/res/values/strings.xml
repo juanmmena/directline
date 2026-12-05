@@ -111,6 +111,25 @@
     <string name="settings_privacy_subtitle">Local-first storage, permissions, and ads</string>
     <string name="settings_terms_title">Terms of Use</string>
     <string name="settings_terms_subtitle">Usage terms, WhatsApp disclaimer, and liability</string>
+    <string name="settings_security">Security</string>
+    <string name="settings_app_lock_title">App Lock</string>
+    <string name="settings_app_lock_subtitle">Protect Directline with biometrics, PIN, pattern, or password</string>
+    <string name="settings_app_lock_enabled">App Lock enabled.</string>
+    <string name="settings_app_lock_disabled">App Lock disabled.</string>
+    <string name="settings_app_lock_unavailable">Set up a screen lock (biometrics, PIN, pattern, or password) in Android Settings first.</string>
+    <string name="app_lock_screen_title">Directline is locked</string>
+    <string name="app_lock_screen_subtitle">Authenticate with biometrics, PIN, pattern, or password to continue.</string>
+    <string name="app_lock_unlock_button">Unlock</string>
+    <string name="app_lock_prompt_title">Unlock Directline</string>
+    <string name="app_lock_prompt_subtitle">Confirm your identity to access Directline</string>
+    <string name="app_lock_verify_enable_subtitle">Confirm your identity to enable App Lock</string>
+    <string name="app_lock_verify_disable_subtitle">Confirm your identity to disable App Lock</string>
+    <string name="settings_feedback_section">Feedback &amp; Suggestions</string>
+    <string name="settings_feedback_title">Send feedback or comments</string>
+    <string name="settings_feedback_subtitle">Share recommendations, ideas, or report an issue by email</string>
+    <string name="settings_feedback_email_subject">Directline Feedback (v%1$s)</string>
+    <string name="settings_feedback_email_body">Hi,\n\nI\'d like to share the following comment or suggestion about Directline:\n\n</string>
+    <string name="settings_feedback_no_email_app">No email app found. Email copied: juanmamena2005@gmail.com</string>
 
     <!-- Legal Sheets: About -->
     <string name="legal_about_what_title">What Directline does</string>

@@ -44,5 +44,6 @@ interface PreferencesRepository {
   suspend fun setDefaultClient(client: WhatsAppClient)
   suspend fun setDefaultCountryIso(countryIso: String)
   suspend fun setDefaultMessagePrefix(prefix: String)
+  suspend fun setAppLockEnabled(enabled: Boolean)
   suspend fun resetPreferences()
 }
