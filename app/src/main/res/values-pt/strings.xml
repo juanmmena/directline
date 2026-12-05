@@ -1,0 +1,169 @@
+<resources>
+    <string name="app_name">Directline</string>
+
+    <!-- Navigation -->
+    <string name="nav_direct_chat">Chat direto</string>
+    <string name="nav_templates">Modelos</string>
+    <string name="nav_history">Histórico</string>
+    <string name="nav_settings">Ajustes</string>
+
+    <!-- Common -->
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_close">Fechar</string>
+    <string name="action_apply">Aplicar</string>
+    <string name="action_save">Salvar</string>
+    <string name="action_copy">Copiar</string>
+    <string name="action_edit">Editar</string>
+    <string name="action_delete">Excluir</string>
+    <string name="action_duplicate">Duplicar</string>
+    <string name="action_clear">Limpar</string>
+    <string name="action_change">Alterar</string>
+    <string name="action_share">Compartilhar</string>
+    <string name="action_open">Abrir</string>
+    <string name="action_use">Usar</string>
+    <string name="action_paste">Colar</string>
+    <string name="action_search">Pesquisar</string>
+    <string name="action_see_all">Ver tudo</string>
+    <string name="label_default">Padrão</string>
+    <string name="label_none">Nenhum</string>
+
+    <!-- Direct Chat (Home) -->
+    <string name="home_phone_number">Número de telefone</string>
+    <string name="home_select_country">Selecionar país</string>
+    <string name="home_country">País</string>
+    <string name="home_valid">Válido</string>
+    <string name="home_message">Mensagem</string>
+    <string name="home_message_placeholder">Escreva uma mensagem (opcional)…</string>
+    <string name="home_clear_draft">Limpar rascunho</string>
+    <string name="home_open_whatsapp">Abrir no WhatsApp</string>
+    <string name="home_open_wa_business">Abrir no WA Business</string>
+    <string name="home_copy_link">Copiar link</string>
+    <string name="home_recent_destinations">Recentes</string>
+    <string name="home_no_recent_title">Sem conversas recentes</string>
+    <string name="home_no_recent_desc">Os números que você abrir no WhatsApp aparecerão aqui para acesso rápido.</string>
+    <string name="home_choose_template">Escolher modelo</string>
+    <string name="home_no_templates_yet">Nenhum modelo salvo ainda. Crie um na aba Modelos.</string>
+    <string name="home_preset_greeting_label">Saudação rápida</string>
+    <string name="home_preset_greeting_text">Olá! Entrando em contato pelo WhatsApp.</string>
+    <string name="home_preset_on_way_label">A caminho</string>
+    <string name="home_preset_on_way_text">Olá! Estou a caminho, chego em breve.</string>
+    <string name="home_preset_location_label">Localização</string>
+    <string name="home_preset_location_text">Olá! Poderia me enviar sua localização?</string>
+
+    <!-- Templates -->
+    <string name="templates_search_placeholder">Pesquisar modelos…</string>
+    <string name="templates_all_count">Todos (%1$d)</string>
+    <string name="templates_new">Novo modelo</string>
+    <string name="templates_edit">Editar modelo</string>
+    <string name="templates_empty_title">Sem modelos</string>
+    <string name="templates_empty_desc">Crie mensagens reutilizáveis ou restaure os modelos rápidos padrão.</string>
+    <string name="templates_restore_defaults">Adicionar modelos padrão</string>
+    <string name="templates_fill_title">Preencher modelo: %1$s</string>
+    <string name="templates_preview">Prévia</string>
+    <string name="templates_use_in_chat">Usar no chat</string>
+    <string name="templates_missing_vars">Preencha todas as variáveis: %1$s</string>
+    <string name="templates_delete_title">Excluir modelo?</string>
+    <string name="templates_delete_body">Remover \"%1$s\" permanentemente?</string>
+    <string name="templates_field_title">Título *</string>
+    <string name="templates_field_category">Categoria (opcional)</string>
+    <string name="templates_field_category_hint">Rápidos, Negócios, Entregas, Suporte</string>
+    <string name="templates_insert_variable">Inserir variável (opcional)</string>
+    <string name="templates_field_content">Mensagem *</string>
+    <string name="templates_field_content_hint">Olá {{name}}, seu pedido está pronto.</string>
+
+    <!-- History -->
+    <string name="history_stored_local">Armazenado apenas neste dispositivo.</string>
+    <string name="history_clear_all">Limpar tudo</string>
+    <string name="history_search_placeholder">Pesquisar</string>
+    <string name="history_empty_title">Sem histórico</string>
+    <string name="history_empty_desc">As conversas abertas pelo Directline aparecerão aqui.</string>
+    <string name="history_no_match_title">Nenhum resultado</string>
+    <string name="history_no_match_desc">Tente outro número ou mensagem.</string>
+    <string name="history_no_message">Sem mensagem</string>
+    <string name="history_today">Hoje</string>
+    <string name="history_yesterday">Ontem</string>
+    <string name="history_clear_confirm_title">Limpar todo o histórico?</string>
+    <string name="history_clear_confirm_body">Isso removerá todos os registros locais.</string>
+    <string name="history_delete_title">Excluir registro?</string>
+    <string name="history_delete_body">Remover o registro de %1$s?</string>
+
+    <!-- Settings -->
+    <string name="settings_appearance">Aparência</string>
+    <string name="settings_theme_system">Sistema</string>
+    <string name="settings_theme_light">Claro</string>
+    <string name="settings_theme_dark">Escuro</string>
+    <string name="settings_language">Idioma</string>
+    <string name="settings_defaults">Padrões</string>
+    <string name="settings_default_app">App padrão</string>
+    <string name="settings_default_country">País padrão</string>
+    <string name="settings_default_message">Mensagem padrão (opcional)</string>
+    <string name="settings_save_default_message">Salvar mensagem</string>
+    <string name="settings_local_data">Dados locais</string>
+    <string name="settings_local_data_desc">Modelos, histórico e preferências são armazenados apenas neste dispositivo.</string>
+    <string name="settings_delete_all_data">Excluir todos os dados locais</string>
+    <string name="settings_delete_all_title">Excluir todos os dados locais?</string>
+    <string name="settings_delete_all_body">Isso exclui permanentemente todos os modelos, histórico e preferências deste dispositivo.</string>
+    <string name="settings_delete_all_confirm">Excluir tudo</string>
+    <string name="settings_about_legal">Sobre e legal</string>
+    <string name="settings_about_title">Sobre o Directline</string>
+    <string name="settings_version_format">Versão %1$s (Build %2$d)</string>
+    <string name="settings_privacy_title">Política de privacidade</string>
+    <string name="settings_privacy_subtitle">Armazenamento local, permissões e anúncios</string>
+    <string name="settings_terms_title">Termos de uso</string>
+    <string name="settings_terms_subtitle">Termos de uso e aviso do WhatsApp</string>
+    <string name="settings_security">Segurança</string>
+    <string name="settings_app_lock_title">Bloqueio do app</string>
+    <string name="settings_app_lock_subtitle">Proteja o Directline com biometria, PIN, padrão ou senha</string>
+    <string name="settings_app_lock_enabled">Bloqueio do app ativado.</string>
+    <string name="settings_app_lock_disabled">Bloqueio do app desativado.</string>
+    <string name="settings_app_lock_unavailable">Configure primeiro um bloqueio de tela (biometria, PIN, padrão ou senha) nas Configurações do Android.</string>
+    <string name="app_lock_screen_title">O Directline está bloqueado</string>
+    <string name="app_lock_screen_subtitle">Autentique-se com biometria, PIN, padrão ou senha para continuar.</string>
+    <string name="app_lock_unlock_button">Desbloquear</string>
+    <string name="app_lock_prompt_title">Desbloquear Directline</string>
+    <string name="app_lock_prompt_subtitle">Confirme sua identidade para acessar o Directline</string>
+    <string name="app_lock_verify_enable_subtitle">Confirme sua identidade para ativar o bloqueio</string>
+    <string name="app_lock_verify_disable_subtitle">Confirme sua identidade para desativar o bloqueio</string>
+    <string name="settings_feedback_section">Comentários e sugestões</string>
+    <string name="settings_feedback_title">Enviar comentários ou sugestões</string>
+    <string name="settings_feedback_subtitle">Compartilhe recomendações, ideias ou relate um problema por e-mail</string>
+    <string name="settings_feedback_email_subject">Feedback do Directline (v%1$s)</string>
+    <string name="settings_feedback_email_body">Olá,\n\nGostaria de compartilhar o seguinte comentário ou sugestão sobre o Directline:\n\n</string>
+    <string name="settings_feedback_no_email_app">Nenhum app de e-mail encontrado. E-mail copiado: juanmamena2005@gmail.com</string>
+
+    <!-- Legal Sheets: About -->
+    <string name="legal_about_what_title">O que o Directline faz</string>
+    <string name="legal_about_what_body">O Directline é um utilitário local para Android que ajuda você a iniciar conversas no WhatsApp e WhatsApp Business usando links oficiais de Conversa em um clique (https://wa.me), sem salvar números nos seus Contatos do Android.</string>
+    <string name="legal_about_features_title">Principais recursos</string>
+    <string name="legal_about_features_body">• Validação internacional de números e normalização E.164.\n• Abertura direta no WhatsApp e WhatsApp Business.\n• Modelos de mensagens reutilizáveis com variáveis.\n• Histórico local de aberturas salvo apenas no seu dispositivo.</string>
+    <string name="legal_about_independence_title">Aviso de independência</string>
+    <string name="legal_about_independence_body">O Directline é um aplicativo independente e não é afiliado, endossado ou patrocinado pela WhatsApp LLC ou pela Meta Platforms, Inc.</string>
+    <string name="legal_about_contact_title">Contato</string>
+    <string name="legal_about_contact_body">Para suporte, dúvidas ou feedback, entre em contato: juanmamena2005@gmail.com</string>
+
+    <!-- Legal Sheets: Privacy -->
+    <string name="legal_privacy_storage_title">Armazenamento local</string>
+    <string name="legal_privacy_storage_body">O Directline não exige conta ou login e funciona sem servidor externo. Seus modelos, histórico de aberturas e preferências são armazenados localmente no seu dispositivo.</string>
+    <string name="legal_privacy_permissions_title">Permissões e acesso ao dispositivo</string>
+    <string name="legal_privacy_permissions_body">O Directline não solicita acesso aos seus Contatos do Android, SMS, registros de chamadas ou conversas do WhatsApp. O backup automático em nuvem do Android é desativado para que seus números e rascunhos locais não sejam enviados à nuvem.</string>
+    <string name="legal_privacy_ads_title">Publicidade (Google AdMob)</string>
+    <string name="legal_privacy_ads_body">O Directline usa o Google Mobile Ads (AdMob) para exibir banners e anúncios intersticiais com limite de frequência, exigindo as permissões INTERNET e ACCESS_NETWORK_STATE. O Google AdMob pode coletar sinais do dispositivo e interações com anúncios conforme a Política de Privacidade do Google. Os recursos principais nunca são bloqueados offline.</string>
+    <string name="legal_privacy_controls_title">Controle dos seus dados</string>
+    <string name="legal_privacy_controls_body">Você pode excluir modelos ou itens individuais do histórico a qualquer momento, ou apagar permanentemente todos os dados locais em Ajustes → Excluir todos os dados locais.</string>
+
+    <!-- Legal Sheets: Terms -->
+    <string name="legal_terms_use_title">Uso do aplicativo</string>
+    <string name="legal_terms_use_body">O Directline formata números de telefone e rascunhos de mensagens em links oficiais do WhatsApp (https://wa.me) e os abre no WhatsApp, WhatsApp Business ou navegador por meio de Intents padrão do Android.</string>
+    <string name="legal_terms_action_title">Ação explícita do usuário</string>
+    <string name="legal_terms_action_body">O Directline nunca envia mensagens automaticamente. Você é responsável por revisar cada número e mensagem dentro do WhatsApp antes de enviar e por cumprir as leis aplicáveis e os Termos de Serviço do WhatsApp.</string>
+    <string name="legal_terms_guarantee_title">Sem garantia de entrega ou conta</string>
+    <string name="legal_terms_guarantee_body">O Directline não pode verificar se um número possui uma conta ativa do WhatsApp nem confirmar a entrega ou leitura de mensagens. O histórico local registra apenas tentativas de abertura.</string>
+    <string name="legal_terms_liability_title">Isenção de responsabilidade</string>
+    <string name="legal_terms_liability_body">O Directline é fornecido \"como está\", sem garantias de qualquer tipo. O Directline não é afiliado à WhatsApp LLC nem à Meta Platforms, Inc., e não se responsabiliza por serviços de terceiros, disponibilidade de mensagens ou ações realizadas em aplicativos externos.</string>
+
+    <!-- Home Screen Widget -->
+    <string name="widget_description">Inicie uma conversa no WhatsApp rapidamente ou cole um número copiado no Directline.</string>
+    <string name="widget_subtitle">Chat rápido no WhatsApp</string>
+    <string name="widget_action_new_chat">Novo chat</string>
+    <string name="widget_action_paste">Colar número</string>
+</resources>

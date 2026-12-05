@@ -4,8 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.directline.core.whatsapp.CountryCodeProvider
 import com.directline.core.whatsapp.CountryInfo
+import com.directline.domain.model.AppLanguage
 import com.directline.domain.model.ThemeMode
 import com.directline.domain.model.UserPreferences
+import com.directline.domain.model.WhatsAppClient
 import com.directline.domain.repository.HistoryRepository
 import com.directline.domain.repository.PreferencesRepository
 import com.directline.domain.repository.TemplateRepository
@@ -75,6 +77,19 @@ class SettingsViewModel @Inject constructor(
     viewModelScope.launch { preferencesRepository.setThemeMode(mode) }
   }
 
+  fun setAppLanguage(language: AppLanguage) {
+    viewModelScope.launch { preferencesRepository.setAppLanguage(language) }
+  }
+
+  fun setDefaultClient(client: WhatsAppClient) {
+    viewModelScope.launch {
+      preferencesRepository.setDefaultClient(client)
+      transientState.update {
+        it.copy(feedbackMessage = "Default client set to ${client.displayName}.", isFeedbackError = false)
+      }
+    }
+  }
+
   fun setDefaultCountry(country: CountryInfo?) {
     viewModelScope.launch {
       preferencesRepository.setDefaultCountryIso(country?.isoCode.orEmpty())
@@ -87,6 +102,21 @@ class SettingsViewModel @Inject constructor(
       transientState.update {
         it.copy(feedbackMessage = "Default message updated.", isFeedbackError = false)
       }
+    }
+  }
+
+  fun setAppLockEnabled(enabled: Boolean, feedbackMessage: String) {
+    viewModelScope.launch {
+      preferencesRepository.setAppLockEnabled(enabled)
+      transientState.update {
+        it.copy(feedbackMessage = feedbackMessage, isFeedbackError = false)
+      }
+    }
+  }
+
+  fun showFeedback(message: String, isError: Boolean = false) {
+    transientState.update {
+      it.copy(feedbackMessage = message, isFeedbackError = isError)
     }
   }
 

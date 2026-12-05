@@ -34,8 +34,29 @@ enum class ThemeMode {
   DARK,
 }
 
+enum class AppLanguage(
+  val tag: String,
+  val nativeLabel: String,
+) {
+  SYSTEM("", "System"),
+  EN("en", "English"),
+  ES("es", "Español"),
+  PT("pt", "Português"),
+}
+
+enum class WhatsAppClient(
+  val packageName: String,
+  val displayName: String,
+) {
+  WHATSAPP("com.whatsapp", "WhatsApp"),
+  WHATSAPP_BUSINESS("com.whatsapp.w4b", "WA Business"),
+}
+
 data class UserPreferences(
   val themeMode: ThemeMode = ThemeMode.SYSTEM,
+  val appLanguage: AppLanguage = AppLanguage.SYSTEM,
+  val defaultClient: WhatsAppClient = WhatsAppClient.WHATSAPP,
   val defaultCountryIso: String = "",
   val defaultMessagePrefix: String = "",
+  val appLockEnabled: Boolean = false,
 )

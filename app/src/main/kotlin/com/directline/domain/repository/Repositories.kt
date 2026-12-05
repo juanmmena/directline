@@ -1,10 +1,12 @@
 package com.directline.domain.repository
 
+import com.directline.domain.model.AppLanguage
 import com.directline.domain.model.InteractionHistory
 import com.directline.domain.model.MessageTemplate
 import com.directline.domain.model.TemplateCategory
 import com.directline.domain.model.ThemeMode
 import com.directline.domain.model.UserPreferences
+import com.directline.domain.model.WhatsAppClient
 import kotlinx.coroutines.flow.Flow
 
 interface TemplateRepository {
@@ -20,6 +22,8 @@ interface TemplateRepository {
   suspend fun duplicateTemplate(templateId: String): String?
   suspend fun deleteTemplate(templateId: String)
   suspend fun deleteAllTemplates()
+  suspend fun seedPredefinedTemplatesIfNeeded()
+  suspend fun restoreDefaultTemplates()
 }
 
 interface HistoryRepository {
@@ -36,7 +40,10 @@ interface HistoryRepository {
 interface PreferencesRepository {
   fun observePreferences(): Flow<UserPreferences>
   suspend fun setThemeMode(themeMode: ThemeMode)
+  suspend fun setAppLanguage(language: AppLanguage)
+  suspend fun setDefaultClient(client: WhatsAppClient)
   suspend fun setDefaultCountryIso(countryIso: String)
   suspend fun setDefaultMessagePrefix(prefix: String)
+  suspend fun setAppLockEnabled(enabled: Boolean)
   suspend fun resetPreferences()
 }

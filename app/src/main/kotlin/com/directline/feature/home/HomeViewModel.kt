@@ -7,12 +7,15 @@ import com.directline.core.template.TemplateProcessResult
 import com.directline.core.template.TemplateProcessor
 import com.directline.core.whatsapp.CountryCodeProvider
 import com.directline.core.whatsapp.CountryInfo
+import com.directline.core.whatsapp.DestinationValidationResult
 import com.directline.core.whatsapp.PhoneNumberValidationResult
 import com.directline.core.whatsapp.PhoneNumberValidator
 import com.directline.core.whatsapp.PhoneValidationError
+import com.directline.core.whatsapp.WhatsAppDestinationBuilder
 import com.directline.core.whatsapp.WhatsAppLaunchResult
 import com.directline.domain.model.InteractionHistory
 import com.directline.domain.model.MessageTemplate
+import com.directline.domain.model.WhatsAppClient
 import com.directline.domain.repository.HistoryRepository
 import com.directline.domain.repository.PreferencesRepository
 import com.directline.domain.repository.TemplateRepository
@@ -31,8 +34,11 @@ import javax.inject.Inject
 data class HomeUiState(
   val phoneInput: String = "",
   val selectedCountry: CountryInfo? = null,
+  val selectedClient: WhatsAppClient = WhatsAppClient.WHATSAPP,
+  val defaultClient: WhatsAppClient = WhatsAppClient.WHATSAPP,
   val messageInput: String = "",
   val validationResult: PhoneNumberValidationResult = PhoneNumberValidationResult.Empty,
+  val previewUrl: String? = null,
   val feedbackMessage: String? = null,
   val isFeedbackError: Boolean = false,
   val incomingSharedNotice: String? = null,
@@ -44,6 +50,8 @@ data class HomeUiState(
 private data class HomeFormState(
   val phoneInput: String = "",
   val selectedCountry: CountryInfo? = null,
+  val selectedClient: WhatsAppClient = WhatsAppClient.WHATSAPP,
+  val defaultClient: WhatsAppClient = WhatsAppClient.WHATSAPP,
   val validationResult: PhoneNumberValidationResult = PhoneNumberValidationResult.Empty,
   val messageInput: String = "",
   val feedbackMessage: String? = null,
@@ -55,6 +63,7 @@ private data class HomeFormState(
 class HomeViewModel @Inject constructor(
   private val countryCodeProvider: CountryCodeProvider,
   private val phoneNumberValidator: PhoneNumberValidator,
+  private val destinationBuilder: WhatsAppDestinationBuilder,
   private val templateProcessor: TemplateProcessor,
   private val sharedTextPhoneExtractor: SharedTextPhoneExtractor,
   private val launchWhatsAppUseCase: LaunchWhatsAppUseCase,
@@ -73,11 +82,18 @@ class HomeViewModel @Inject constructor(
     templateRepository.observeTemplates(),
     countriesState,
   ) { form, recent, templates, countries ->
+    val previewUrl = (form.validationResult as? PhoneNumberValidationResult.Valid)?.let { valid ->
+      (destinationBuilder.build(valid.normalizedE164, form.messageInput) as? DestinationValidationResult.Valid)
+        ?.destination?.url
+    }
     HomeUiState(
       phoneInput = form.phoneInput,
       selectedCountry = form.selectedCountry,
+      selectedClient = form.selectedClient,
+      defaultClient = form.defaultClient,
       messageInput = form.messageInput,
       validationResult = form.validationResult,
+      previewUrl = previewUrl,
       feedbackMessage = form.feedbackMessage,
       isFeedbackError = form.isFeedbackError,
       incomingSharedNotice = form.incomingSharedNotice,
@@ -93,6 +109,7 @@ class HomeViewModel @Inject constructor(
 
   init {
     viewModelScope.launch {
+      templateRepository.seedPredefinedTemplatesIfNeeded()
       val loadedCountries = countryCodeProvider.getAllCountries()
       countriesState.value = loadedCountries
       val prefs = preferencesRepository.observePreferences().first()
@@ -103,11 +120,17 @@ class HomeViewModel @Inject constructor(
         val resolvedCountry = current.selectedCountry ?: defaultCountry
         current.copy(
           selectedCountry = resolvedCountry,
+          selectedClient = prefs.defaultClient,
+          defaultClient = prefs.defaultClient,
           validationResult = validatePhone(current.phoneInput, resolvedCountry),
           messageInput = current.messageInput.ifBlank { prefs.defaultMessagePrefix },
         )
       }
     }
+  }
+
+  fun onClientSelected(client: WhatsAppClient) {
+    formState.update { it.copy(selectedClient = client, feedbackMessage = null) }
   }
 
   private fun validatePhone(rawInput: String, country: CountryInfo?): PhoneNumberValidationResult =
@@ -151,7 +174,12 @@ class HomeViewModel @Inject constructor(
   }
 
   fun onMessageInputChanged(value: String) {
-    formState.update { it.copy(messageInput = value, feedbackMessage = null) }
+    formState.update {
+      it.copy(
+        messageInput = value.take(WhatsAppDestinationBuilder.MAX_MESSAGE_LENGTH),
+        feedbackMessage = null,
+      )
+    }
   }
 
   fun clearForm() {
@@ -213,7 +241,7 @@ class HomeViewModel @Inject constructor(
   fun applyRenderedTemplate(renderedMessage: String) {
     formState.update {
       it.copy(
-        messageInput = renderedMessage,
+        messageInput = renderedMessage.take(WhatsAppDestinationBuilder.MAX_MESSAGE_LENGTH),
         feedbackMessage = "Template applied to message.",
         isFeedbackError = false,
       )
@@ -233,16 +261,19 @@ class HomeViewModel @Inject constructor(
         rawPhoneNumber = current.phoneInput,
         selectedCountryIso = current.selectedCountry?.isoCode,
         message = current.messageInput,
+        targetClient = current.selectedClient,
       )
       handleLaunchResult(result)
     }
   }
 
   fun launchNormalizedNumber(normalizedE164: String) {
+    val current = formState.value
     viewModelScope.launch {
       val result = launchWhatsAppUseCase.launchNormalized(
         normalizedE164 = normalizedE164,
-        message = formState.value.messageInput,
+        message = current.messageInput,
+        targetClient = current.selectedClient,
       )
       handleLaunchResult(result)
     }
@@ -251,7 +282,12 @@ class HomeViewModel @Inject constructor(
   private fun handleLaunchResult(result: WhatsAppLaunchResult) {
     val (msg, isError) = when (result) {
       is WhatsAppLaunchResult.LaunchInitiated -> {
-        "Opening WhatsApp for ${result.destination.normalizedPhoneE164}. Review and send inside WhatsApp." to false
+        val targetLabel = if (result.fellBackToSystemChooser) {
+          "${result.targetClient.displayName} wasn't found; opening via system handler"
+        } else {
+          "Opening ${result.targetClient.displayName}"
+        }
+        "$targetLabel for ${result.destination.normalizedPhoneE164}. Review and send inside the app." to false
       }
       is WhatsAppLaunchResult.InvalidPhoneNumber -> {
         validationErrorMessage(result.validationResult) to true

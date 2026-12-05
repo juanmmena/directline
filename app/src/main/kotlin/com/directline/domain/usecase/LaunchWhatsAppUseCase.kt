@@ -2,6 +2,7 @@ package com.directline.domain.usecase
 
 import com.directline.core.whatsapp.WhatsAppLaunchResult
 import com.directline.core.whatsapp.WhatsAppLauncher
+import com.directline.domain.model.WhatsAppClient
 import com.directline.domain.repository.HistoryRepository
 import javax.inject.Inject
 
@@ -13,11 +14,13 @@ class LaunchWhatsAppUseCase @Inject constructor(
     rawPhoneNumber: String,
     selectedCountryIso: String?,
     message: String? = null,
+    targetClient: WhatsAppClient = WhatsAppClient.WHATSAPP,
   ): WhatsAppLaunchResult {
     val result = whatsAppLauncher.launch(
       rawPhoneNumber = rawPhoneNumber,
       selectedCountryIso = selectedCountryIso,
       message = message,
+      targetClient = targetClient,
     )
     if (result is WhatsAppLaunchResult.LaunchInitiated) {
       recordAttempt(
@@ -31,10 +34,12 @@ class LaunchWhatsAppUseCase @Inject constructor(
   suspend fun launchNormalized(
     normalizedE164: String,
     message: String? = null,
+    targetClient: WhatsAppClient = WhatsAppClient.WHATSAPP,
   ): WhatsAppLaunchResult {
     val result = whatsAppLauncher.launchNormalized(
       normalizedE164 = normalizedE164,
       message = message,
+      targetClient = targetClient,
     )
     if (result is WhatsAppLaunchResult.LaunchInitiated) {
       recordAttempt(

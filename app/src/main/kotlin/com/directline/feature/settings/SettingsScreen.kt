@@ -1,7 +1,15 @@
 package com.directline.feature.settings
 
+import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -15,16 +23,26 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PrivacyTip
+import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -32,16 +50,19 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -51,18 +72,33 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.directline.BuildConfig
-import com.directline.core.designsystem.CountryPickerDialog
+import com.directline.R
+import com.directline.core.designsystem.CountryPickerBottomSheet
 import com.directline.core.designsystem.DirectlineLogoMark
 import com.directline.core.designsystem.DirectlineSpacing
+import com.directline.core.designsystem.DirectlineTopBar
 import com.directline.core.designsystem.ReadableWidthContainer
+import com.directline.core.security.AppLockAuthenticator
+import com.directline.core.security.findFragmentActivity
+import com.directline.domain.model.AppLanguage
 import com.directline.domain.model.ThemeMode
+import com.directline.domain.model.WhatsAppClient
+
+private const val SUPPORT_EMAIL = "juanmamena2005@gmail.com"
 
 private enum class LegalSheet {
   ABOUT,
@@ -77,6 +113,7 @@ fun SettingsScreen(
   viewModel: SettingsViewModel = hiltViewModel(),
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
+  val context = LocalContext.current
 
   var showCountryPicker by rememberSaveable { mutableStateOf(false) }
   var showDeleteAllConfirm by rememberSaveable { mutableStateOf(false) }
@@ -97,9 +134,7 @@ fun SettingsScreen(
   Scaffold(
     contentWindowInsets = WindowInsets(0, 0, 0, 0),
     topBar = {
-      TopAppBar(
-        title = { Text("Settings") },
-      )
+      DirectlineTopBar(subtitle = stringResource(R.string.nav_settings))
     },
   ) { innerPadding ->
     ReadableWidthContainer(modifier = Modifier.padding(innerPadding)) {
@@ -110,101 +145,402 @@ fun SettingsScreen(
         contentPadding = PaddingValues(DirectlineSpacing.md),
         verticalArrangement = Arrangement.spacedBy(DirectlineSpacing.md),
       ) {
+        // 1. Appearance & Language Card
         item(key = "appearance_card") {
           Card(
             modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(
-              containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+              containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
             ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
           ) {
             Column(
               modifier = Modifier
                 .fillMaxWidth()
                 .padding(DirectlineSpacing.md),
-              verticalArrangement = Arrangement.spacedBy(DirectlineSpacing.sm),
+              verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-              Text(
-                text = "Appearance",
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.semantics { heading() },
-              )
-              FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(DirectlineSpacing.sm),
-                verticalArrangement = Arrangement.spacedBy(DirectlineSpacing.xs),
-              ) {
-                ThemeMode.entries.forEach { mode ->
-                  FilterChip(
-                    selected = state.preferences.themeMode == mode,
-                    onClick = { viewModel.setThemeMode(mode) },
-                    label = {
-                      Text(
-                        when (mode) {
-                          ThemeMode.SYSTEM -> "System"
-                          ThemeMode.LIGHT -> "Light"
-                          ThemeMode.DARK -> "Dark"
-                        },
-                      )
-                    },
+              Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                  text = stringResource(R.string.settings_appearance),
+                  style = MaterialTheme.typography.titleMedium,
+                  modifier = Modifier.semantics { heading() },
+                )
+                FlowRow(
+                  horizontalArrangement = Arrangement.spacedBy(DirectlineSpacing.sm),
+                  verticalArrangement = Arrangement.spacedBy(DirectlineSpacing.xs),
+                ) {
+                  val chipColors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                    selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
                   )
+                  ThemeMode.entries.forEach { mode ->
+                    FilterChip(
+                      selected = state.preferences.themeMode == mode,
+                      onClick = { viewModel.setThemeMode(mode) },
+                      colors = chipColors,
+                      label = {
+                        Text(
+                          stringResource(
+                            when (mode) {
+                              ThemeMode.SYSTEM -> R.string.settings_theme_system
+                              ThemeMode.LIGHT -> R.string.settings_theme_light
+                              ThemeMode.DARK -> R.string.settings_theme_dark
+                            },
+                          ),
+                        )
+                      },
+                    )
+                  }
+                }
+              }
+
+              HorizontalDivider()
+
+              Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                  Icon(
+                    imageVector = Icons.Default.Language,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp),
+                  )
+                  Text(
+                    text = stringResource(R.string.settings_language),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.semantics { heading() },
+                  )
+                }
+                FlowRow(
+                  horizontalArrangement = Arrangement.spacedBy(DirectlineSpacing.sm),
+                  verticalArrangement = Arrangement.spacedBy(DirectlineSpacing.xs),
+                ) {
+                  val chipColors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                    selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
+                  )
+                  AppLanguage.entries.forEach { language ->
+                    FilterChip(
+                      selected = state.preferences.appLanguage == language,
+                      onClick = { viewModel.setAppLanguage(language) },
+                      colors = chipColors,
+                      label = {
+                        Text(
+                          if (language == AppLanguage.SYSTEM) {
+                            stringResource(R.string.settings_theme_system)
+                          } else {
+                            language.nativeLabel
+                          },
+                        )
+                      },
+                    )
+                  }
                 }
               }
             }
           }
         }
 
+        // 2. Defaults Card
         item(key = "defaults_card") {
           Card(
             modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(
-              containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+              containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
             ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
           ) {
             Column(
               modifier = Modifier
                 .fillMaxWidth()
                 .padding(DirectlineSpacing.md),
-              verticalArrangement = Arrangement.spacedBy(DirectlineSpacing.sm),
+              verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-              Text(
-                text = "Launcher Defaults",
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.semantics { heading() },
-              )
-              OutlinedButton(
-                onClick = { showCountryPicker = true },
-                modifier = Modifier
-                  .fillMaxWidth()
-                  .heightIn(min = 48.dp),
+              Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
               ) {
+                Icon(
+                  imageVector = Icons.Default.Tune,
+                  contentDescription = null,
+                  tint = MaterialTheme.colorScheme.primary,
+                  modifier = Modifier.size(20.dp),
+                )
                 Text(
-                  text = state.defaultCountry?.let {
-                    val flag = it.flagEmoji.takeIf { f -> f.isNotEmpty() }?.let { f -> "$f " }.orEmpty()
-                    "Default Country: $flag${it.name} (${it.formattedCallingCode})"
-                  } ?: "Default Country: None (always choose explicitly)",
+                  text = stringResource(R.string.settings_defaults),
+                  style = MaterialTheme.typography.titleMedium,
+                  modifier = Modifier.semantics { heading() },
                 )
               }
+
+              // Default App
+              Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+              ) {
+                Column(
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(10.dp),
+                  verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                  Text(
+                    text = stringResource(R.string.settings_default_app),
+                    style = MaterialTheme.typography.labelLarge,
+                  )
+                  Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(DirectlineSpacing.sm),
+                  ) {
+                    WhatsAppClient.entries.forEach { client ->
+                      val selected = state.preferences.defaultClient == client
+                      Surface(
+                        modifier = Modifier
+                          .weight(1f)
+                          .heightIn(min = 44.dp)
+                          .clip(RoundedCornerShape(10.dp))
+                          .selectable(
+                            selected = selected,
+                            role = Role.RadioButton,
+                            onClick = { viewModel.setDefaultClient(client) },
+                          ),
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (selected) {
+                          MaterialTheme.colorScheme.primary
+                        } else {
+                          MaterialTheme.colorScheme.surfaceContainerHigh
+                        },
+                      ) {
+                        Row(
+                          modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+                          verticalAlignment = Alignment.CenterVertically,
+                          horizontalArrangement = Arrangement.Center,
+                        ) {
+                          Icon(
+                            imageVector = if (client == WhatsAppClient.WHATSAPP) {
+                              Icons.AutoMirrored.Filled.Chat
+                            } else {
+                              Icons.Default.Storefront
+                            },
+                            contentDescription = null,
+                            tint = if (selected) {
+                              MaterialTheme.colorScheme.onPrimary
+                            } else {
+                              MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            modifier = Modifier.size(16.dp),
+                          )
+                          Spacer(modifier = Modifier.width(6.dp))
+                          Text(
+                            text = client.displayName,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (selected) {
+                              MaterialTheme.colorScheme.onPrimary
+                            } else {
+                              MaterialTheme.colorScheme.onSurface
+                            },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                          )
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+
+              // Default Country Row
+              Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+              ) {
+                Row(
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                  Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                      text = stringResource(R.string.settings_default_country),
+                      style = MaterialTheme.typography.labelSmall,
+                      color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                      text = state.defaultCountry?.let {
+                        val flag = it.flagEmoji.takeIf { f -> f.isNotEmpty() }?.let { f -> "$f " }.orEmpty()
+                        "$flag${it.name} (${it.formattedCallingCode})"
+                      } ?: stringResource(R.string.label_none),
+                      style = MaterialTheme.typography.bodyMedium,
+                      fontWeight = FontWeight.Medium,
+                      maxLines = 1,
+                      overflow = TextOverflow.Ellipsis,
+                    )
+                  }
+                  Spacer(modifier = Modifier.width(DirectlineSpacing.sm))
+                  Surface(
+                    modifier = Modifier
+                      .heightIn(min = 40.dp)
+                      .clip(RoundedCornerShape(999.dp))
+                      .clickable { showCountryPicker = true },
+                    shape = RoundedCornerShape(999.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                  ) {
+                    Box(
+                      modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                      contentAlignment = Alignment.Center,
+                    ) {
+                      Text(
+                        text = stringResource(R.string.action_change),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                      )
+                    }
+                  }
+                }
+              }
+
+              // Default Message Draft
               OutlinedTextField(
                 value = defaultMessageDraft,
                 onValueChange = { defaultMessageDraft = it },
-                label = { Text("Default message draft (optional)") },
+                label = { Text(stringResource(R.string.settings_default_message)) },
+                shape = RoundedCornerShape(12.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                  focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                  unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                  unfocusedBorderColor = Color.Transparent,
+                  focusedBorderColor = MaterialTheme.colorScheme.primary,
+                ),
                 modifier = Modifier.fillMaxWidth(),
               )
               Button(
                 onClick = { viewModel.setDefaultMessagePrefix(defaultMessageDraft) },
+                shape = RoundedCornerShape(999.dp),
                 modifier = Modifier.heightIn(min = 48.dp),
               ) {
-                Text("Save Default Message")
+                Text(stringResource(R.string.settings_save_default_message))
               }
             }
           }
         }
 
+        // 3. Security (App Lock) Card
+        item(key = "security_card") {
+          val lockPromptTitle = stringResource(R.string.app_lock_prompt_title)
+          val enableSubtitle = stringResource(R.string.app_lock_verify_enable_subtitle)
+          val disableSubtitle = stringResource(R.string.app_lock_verify_disable_subtitle)
+          val lockEnabledMessage = stringResource(R.string.settings_app_lock_enabled)
+          val lockDisabledMessage = stringResource(R.string.settings_app_lock_disabled)
+          val lockUnavailableMessage = stringResource(R.string.settings_app_lock_unavailable)
+
+          Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(
+              containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+            ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+          ) {
+            Column(
+              modifier = Modifier
+                .fillMaxWidth()
+                .padding(DirectlineSpacing.md),
+              verticalArrangement = Arrangement.spacedBy(DirectlineSpacing.sm),
+            ) {
+              Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+              ) {
+                Icon(
+                  imageVector = Icons.Default.Lock,
+                  contentDescription = null,
+                  tint = MaterialTheme.colorScheme.primary,
+                  modifier = Modifier.size(20.dp),
+                )
+                Text(
+                  text = stringResource(R.string.settings_security),
+                  style = MaterialTheme.typography.titleMedium,
+                  modifier = Modifier.semantics { heading() },
+                )
+              }
+              Row(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .heightIn(min = 56.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+              ) {
+                Column(modifier = Modifier.weight(1f)) {
+                  Text(
+                    text = stringResource(R.string.settings_app_lock_title),
+                    style = MaterialTheme.typography.bodyLarge,
+                  )
+                  Text(
+                    text = stringResource(R.string.settings_app_lock_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                }
+                Spacer(modifier = Modifier.width(DirectlineSpacing.sm))
+                Switch(
+                  checked = state.preferences.appLockEnabled,
+                  onCheckedChange = { targetEnabled ->
+                    val activity = context.findFragmentActivity()
+                    if (activity == null || !AppLockAuthenticator.canAuthenticate(activity)) {
+                      viewModel.showFeedback(lockUnavailableMessage, isError = true)
+                      return@Switch
+                    }
+                    AppLockAuthenticator.authenticate(
+                      activity = activity,
+                      title = lockPromptTitle,
+                      subtitle = if (targetEnabled) enableSubtitle else disableSubtitle,
+                      onSuccess = {
+                        viewModel.setAppLockEnabled(
+                          enabled = targetEnabled,
+                          feedbackMessage = if (targetEnabled) {
+                            lockEnabledMessage
+                          } else {
+                            lockDisabledMessage
+                          },
+                        )
+                      },
+                      onError = { errorMsg ->
+                        if (!errorMsg.isNullOrBlank()) {
+                          viewModel.showFeedback(errorMsg, isError = true)
+                        }
+                      },
+                    )
+                  },
+                  colors = SwitchDefaults.colors(
+                    checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                    checkedTrackColor = MaterialTheme.colorScheme.primary,
+                  ),
+                )
+              }
+            }
+          }
+        }
+
+        // 4. Local Data Card
         item(key = "privacy_card") {
           Card(
             modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(
-              containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+              containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
             ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
           ) {
             Column(
               modifier = Modifier
@@ -213,21 +549,19 @@ fun SettingsScreen(
               verticalArrangement = Arrangement.spacedBy(DirectlineSpacing.sm),
             ) {
               Text(
-                text = "Privacy & Local Data",
+                text = stringResource(R.string.settings_local_data),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.semantics { heading() },
               )
               Text(
-                text = "• Local-first storage for templates, history, and preferences (no account or backend).\n" +
-                  "• Does not access Android Contacts or read WhatsApp conversations.\n" +
-                  "• Uses official WhatsApp Click to Chat (https://wa.me) links via Android Intents.\n" +
-                  "• Automatic Android cloud backup is disabled.",
+                text = stringResource(R.string.settings_local_data_desc),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
               )
               Spacer(modifier = Modifier.height(4.dp))
               Button(
                 onClick = { showDeleteAllConfirm = true },
+                shape = RoundedCornerShape(999.dp),
                 colors = ButtonDefaults.buttonColors(
                   containerColor = MaterialTheme.colorScheme.error,
                   contentColor = MaterialTheme.colorScheme.onError,
@@ -238,18 +572,28 @@ fun SettingsScreen(
               ) {
                 Icon(Icons.Default.DeleteForever, contentDescription = null)
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Delete All Local Data")
+                Text(stringResource(R.string.settings_delete_all_data))
               }
             }
           }
         }
 
-        item(key = "about_legal_card") {
+        // 5. Feedback & Suggestions Card
+        item(key = "feedback_card") {
+          val feedbackSubject = stringResource(
+            R.string.settings_feedback_email_subject,
+            BuildConfig.VERSION_NAME,
+          )
+          val feedbackBody = stringResource(R.string.settings_feedback_email_body)
+          val noEmailAppMessage = stringResource(R.string.settings_feedback_no_email_app)
+
           Card(
             modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(
-              containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+              containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
             ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
           ) {
             Column(
               modifier = Modifier
@@ -258,29 +602,77 @@ fun SettingsScreen(
               verticalArrangement = Arrangement.spacedBy(DirectlineSpacing.xs),
             ) {
               Text(
-                text = "About & Legal",
+                text = stringResource(R.string.settings_feedback_section),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.semantics { heading() },
+              )
+              Spacer(modifier = Modifier.height(DirectlineSpacing.xs))
+              SettingsNavigationRow(
+                icon = Icons.Default.Email,
+                title = stringResource(R.string.settings_feedback_title),
+                subtitle = stringResource(R.string.settings_feedback_subtitle),
+                onClick = {
+                  val mailtoUri = Uri.parse(
+                    "mailto:$SUPPORT_EMAIL?subject=${Uri.encode(feedbackSubject)}&body=${Uri.encode(feedbackBody)}",
+                  )
+                  val emailIntent = Intent(Intent.ACTION_SENDTO, mailtoUri)
+                  try {
+                    context.startActivity(emailIntent)
+                  } catch (_: ActivityNotFoundException) {
+                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                    clipboard?.setPrimaryClip(ClipData.newPlainText("Directline Email", SUPPORT_EMAIL))
+                    viewModel.showFeedback(noEmailAppMessage)
+                  }
+                },
+              )
+            }
+          }
+        }
+
+        // 6. About & Legal Card
+        item(key = "about_legal_card") {
+          Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(
+              containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+            ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+          ) {
+            Column(
+              modifier = Modifier
+                .fillMaxWidth()
+                .padding(DirectlineSpacing.md),
+              verticalArrangement = Arrangement.spacedBy(DirectlineSpacing.xs),
+            ) {
+              Text(
+                text = stringResource(R.string.settings_about_legal),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.semantics { heading() },
               )
               Spacer(modifier = Modifier.height(DirectlineSpacing.xs))
               SettingsNavigationRow(
                 icon = Icons.Default.Info,
-                title = "About Directline",
-                subtitle = "Version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                title = stringResource(R.string.settings_about_title),
+                subtitle = stringResource(
+                  R.string.settings_version_format,
+                  BuildConfig.VERSION_NAME,
+                  BuildConfig.VERSION_CODE,
+                ),
                 onClick = { activeLegalSheet = LegalSheet.ABOUT },
               )
               HorizontalDivider()
               SettingsNavigationRow(
                 icon = Icons.Default.PrivacyTip,
-                title = "Privacy Policy",
-                subtitle = "Local-first storage, permissions, and ads",
+                title = stringResource(R.string.settings_privacy_title),
+                subtitle = stringResource(R.string.settings_privacy_subtitle),
                 onClick = { activeLegalSheet = LegalSheet.PRIVACY },
               )
               HorizontalDivider()
               SettingsNavigationRow(
                 icon = Icons.Default.Description,
-                title = "Terms of Use",
-                subtitle = "Usage terms, WhatsApp disclaimer, and liability",
+                title = stringResource(R.string.settings_terms_title),
+                subtitle = stringResource(R.string.settings_terms_subtitle),
                 onClick = { activeLegalSheet = LegalSheet.TERMS },
               )
             }
@@ -291,7 +683,7 @@ fun SettingsScreen(
   }
 
   if (showCountryPicker) {
-    CountryPickerDialog(
+    CountryPickerBottomSheet(
       countries = state.countries,
       selectedIso = state.defaultCountry?.isoCode,
       allowClear = true,
@@ -303,9 +695,9 @@ fun SettingsScreen(
   if (showDeleteAllConfirm) {
     AlertDialog(
       onDismissRequest = { showDeleteAllConfirm = false },
-      title = { Text("Delete all local data?") },
+      title = { Text(stringResource(R.string.settings_delete_all_title)) },
       text = {
-        Text("This permanently deletes all templates, history, and preferences stored on this device.")
+        Text(stringResource(R.string.settings_delete_all_body))
       },
       confirmButton = {
         Button(
@@ -318,12 +710,12 @@ fun SettingsScreen(
             contentColor = MaterialTheme.colorScheme.onError,
           ),
         ) {
-          Text("Delete All")
+          Text(stringResource(R.string.settings_delete_all_confirm))
         }
       },
       dismissButton = {
         TextButton(onClick = { showDeleteAllConfirm = false }) {
-          Text("Cancel")
+          Text(stringResource(R.string.action_cancel))
         }
       },
     )
@@ -407,79 +799,84 @@ private fun LegalInfoBottomSheet(
             DirectlineLogoMark(size = 44.dp)
             Column {
               Text(
-                text = "Directline",
+                text = stringResource(R.string.app_name),
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.semantics { heading() },
               )
               Text(
-                text = "Version ${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})",
+                text = stringResource(
+                  R.string.settings_version_format,
+                  BuildConfig.VERSION_NAME,
+                  BuildConfig.VERSION_CODE,
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
               )
             }
           }
           LegalSection(
-            title = "What Directline does",
-            body = "Directline is a local-first Android utility that helps you start WhatsApp and WhatsApp Business conversations using official Click to Chat links (https://wa.me) without saving phone numbers to your Android Contacts.",
+            title = stringResource(R.string.legal_about_what_title),
+            body = stringResource(R.string.legal_about_what_body),
           )
           LegalSection(
-            title = "Key features",
-            body = "• International phone number validation and E.164 normalization.\n" +
-              "• Reusable message templates with variable placeholders.\n" +
-              "• Local history of launch attempts stored only on your device.\n" +
-              "• Incoming Android Share support for quick number review.",
+            title = stringResource(R.string.legal_about_features_title),
+            body = stringResource(R.string.legal_about_features_body),
           )
           LegalSection(
-            title = "Independence notice",
-            body = "Directline is an independent application and is not affiliated with, endorsed by, or sponsored by WhatsApp LLC or Meta Platforms, Inc.",
+            title = stringResource(R.string.legal_about_independence_title),
+            body = stringResource(R.string.legal_about_independence_body),
+          )
+          LegalSection(
+            title = stringResource(R.string.legal_about_contact_title),
+            body = stringResource(R.string.legal_about_contact_body),
           )
         }
 
         LegalSheet.PRIVACY -> {
           Text(
-            text = "Privacy Policy",
+            text = stringResource(R.string.settings_privacy_title),
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.semantics { heading() },
           )
           LegalSection(
-            title = "Local-first data storage",
-            body = "Directline requires no account or sign-in and operates without a backend server. Your message templates, categories, launch history snapshots, and preferences are stored locally on your device.",
+            title = stringResource(R.string.legal_privacy_storage_title),
+            body = stringResource(R.string.legal_privacy_storage_body),
           )
           LegalSection(
-            title = "Permissions & device access",
-            body = "Directline does not request access to your Android Contacts, SMS, call logs, or WhatsApp conversations. Automatic Android cloud backup is disabled so local numbers and drafts are not uploaded to cloud backups.",
+            title = stringResource(R.string.legal_privacy_permissions_title),
+            body = stringResource(R.string.legal_privacy_permissions_body),
           )
           LegalSection(
-            title = "Advertising (Google AdMob)",
-            body = "Directline uses Google Mobile Ads (AdMob) to display banner and frequency-capped interstitial ads, which require INTERNET and ACCESS_NETWORK_STATE permissions. Google AdMob may collect device and ad interaction signals in accordance with Google's Privacy Policy. Core WhatsApp launch features never block when offline.",
+            title = stringResource(R.string.legal_privacy_ads_title),
+            body = stringResource(R.string.legal_privacy_ads_body),
           )
           LegalSection(
-            title = "Your data controls",
-            body = "You can delete individual templates or history items at any time, or permanently erase all locally stored data via Settings → Delete All Local Data.",
+            title = stringResource(R.string.legal_privacy_controls_title),
+            body = stringResource(R.string.legal_privacy_controls_body),
           )
         }
 
         LegalSheet.TERMS -> {
           Text(
-            text = "Terms of Use",
+            text = stringResource(R.string.settings_terms_title),
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.semantics { heading() },
           )
           LegalSection(
-            title = "Use of the app",
-            body = "Directline formats phone numbers and message drafts into official WhatsApp Click to Chat links (https://wa.me) and hands them off to WhatsApp, WhatsApp Business, or your browser via standard Android Intents.",
+            title = stringResource(R.string.legal_terms_use_title),
+            body = stringResource(R.string.legal_terms_use_body),
           )
           LegalSection(
-            title = "Explicit user action",
-            body = "Directline never sends messages automatically. You are responsible for reviewing every phone number and message draft inside WhatsApp before sending, and for complying with applicable laws and WhatsApp's Terms of Service.",
+            title = stringResource(R.string.legal_terms_action_title),
+            body = stringResource(R.string.legal_terms_action_body),
           )
           LegalSection(
-            title = "No delivery or account guarantee",
-            body = "Directline cannot verify whether a phone number has an active WhatsApp account and cannot confirm message delivery or read status. Local history records represent launch attempts only.",
+            title = stringResource(R.string.legal_terms_guarantee_title),
+            body = stringResource(R.string.legal_terms_guarantee_body),
           )
           LegalSection(
-            title = "Disclaimer & liability",
-            body = "Directline is provided \"as is\" without warranties of any kind. Directline is not affiliated with WhatsApp LLC or Meta Platforms, Inc., and is not responsible for third-party services, messaging availability, or actions taken inside external apps.",
+            title = stringResource(R.string.legal_terms_liability_title),
+            body = stringResource(R.string.legal_terms_liability_body),
           )
         }
       }
@@ -490,9 +887,10 @@ private fun LegalInfoBottomSheet(
       ) {
         Button(
           onClick = onDismiss,
+          shape = RoundedCornerShape(999.dp),
           modifier = Modifier.heightIn(min = 48.dp),
         ) {
-          Text("Close")
+          Text(stringResource(R.string.action_close))
         }
       }
     }

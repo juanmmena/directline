@@ -6,95 +6,128 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.directline.domain.model.ThemeMode
 
 private val LightColorScheme = lightColorScheme(
-  primary = Color(0xFF0E7C66),
+  primary = Color(0xFF00685D),
   onPrimary = Color(0xFFFFFFFF),
-  primaryContainer = Color(0xFFA6F2DF),
-  onPrimaryContainer = Color(0xFF00201A),
-  secondary = Color(0xFF4A635D),
+  primaryContainer = Color(0xFF008376),
+  onPrimaryContainer = Color(0xFFF4FFFB),
+  secondary = Color(0xFF006D2F),
   onSecondary = Color(0xFFFFFFFF),
-  secondaryContainer = Color(0xFFCCE8E0),
-  onSecondaryContainer = Color(0xFF06201B),
-  tertiary = Color(0xFF3F6374),
+  secondaryContainer = Color(0xFFC5F2E8),
+  onSecondaryContainer = Color(0xFF00382F),
+  tertiary = Color(0xFF006860),
   onTertiary = Color(0xFFFFFFFF),
-  tertiaryContainer = Color(0xFFC3E8FC),
-  onTertiaryContainer = Color(0xFF001F2A),
+  tertiaryContainer = Color(0xFF248279),
+  onTertiaryContainer = Color(0xFFF3FFFC),
   error = Color(0xFFBA1A1A),
   onError = Color(0xFFFFFFFF),
   errorContainer = Color(0xFFFFDAD6),
-  onErrorContainer = Color(0xFF410002),
-  background = Color(0xFFF6FBF9),
-  onBackground = Color(0xFF171D1B),
-  surface = Color(0xFFF6FBF9),
-  onSurface = Color(0xFF171D1B),
-  surfaceVariant = Color(0xFFDBE5E1),
-  onSurfaceVariant = Color(0xFF3F4946),
-  outline = Color(0xFF6F7976),
-  outlineVariant = Color(0xFFBFC9C5),
+  onErrorContainer = Color(0xFF93000A),
+  background = Color(0xFFFAF8FF),
+  onBackground = Color(0xFF131B2E),
+  surface = Color(0xFFFAF8FF),
+  onSurface = Color(0xFF131B2E),
+  surfaceVariant = Color(0xFFDAE2FD),
+  onSurfaceVariant = Color(0xFF3D4946),
+  outline = Color(0xFF6D7A77),
+  outlineVariant = Color(0xFFBDC9C5),
   scrim = Color(0xFF000000),
-  inverseSurface = Color(0xFF2B3230),
-  inverseOnSurface = Color(0xFFECF2EF),
-  inversePrimary = Color(0xFF8AD6C3),
+  inverseSurface = Color(0xFF283044),
+  inverseOnSurface = Color(0xFFEEF0FF),
+  inversePrimary = Color(0xFF72D8C8),
   surfaceContainerLowest = Color(0xFFFFFFFF),
-  surfaceContainerLow = Color(0xFFF0F5F3),
-  surfaceContainer = Color(0xFFEAEFED),
-  surfaceContainerHigh = Color(0xFFE4EAE7),
-  surfaceContainerHighest = Color(0xFFDFE4E1),
+  surfaceContainerLow = Color(0xFFF2F3FF),
+  surfaceContainer = Color(0xFFEAEDFF),
+  surfaceContainerHigh = Color(0xFFE2E7FF),
+  surfaceContainerHighest = Color(0xFFDAE2FD),
 )
 
 private val DarkColorScheme = darkColorScheme(
-  primary = Color(0xFF8AD6C3),
-  onPrimary = Color(0xFF00382E),
-  primaryContainer = Color(0xFF005143),
-  onPrimaryContainer = Color(0xFFA6F2DF),
-  secondary = Color(0xFFB1CCC4),
-  onSecondary = Color(0xFF1C3530),
-  secondaryContainer = Color(0xFF334B46),
-  onSecondaryContainer = Color(0xFFCCE8E0),
-  tertiary = Color(0xFFA7CCE0),
-  onTertiary = Color(0xFF0B3444),
-  tertiaryContainer = Color(0xFF274B5C),
-  onTertiaryContainer = Color(0xFFC3E8FC),
+  primary = Color(0xFF72D8C8),
+  onPrimary = Color(0xFF003731),
+  primaryContainer = Color(0xFF005047),
+  onPrimaryContainer = Color(0xFF8FF4E3),
+  secondary = Color(0xFF3DE273),
+  onSecondary = Color(0xFF003915),
+  secondaryContainer = Color(0xFF005047),
+  onSecondaryContainer = Color(0xFF8FF4E3),
+  tertiary = Color(0xFF80D5CB),
+  onTertiary = Color(0xFF003733),
+  tertiaryContainer = Color(0xFF00504A),
+  onTertiaryContainer = Color(0xFF9CF2E8),
   error = Color(0xFFFFB4AB),
   onError = Color(0xFF690005),
   errorContainer = Color(0xFF93000A),
   onErrorContainer = Color(0xFFFFDAD6),
-  background = Color(0xFF0F1513),
-  onBackground = Color(0xFFDFE4E1),
-  surface = Color(0xFF0F1513),
-  onSurface = Color(0xFFDFE4E1),
-  surfaceVariant = Color(0xFF3F4946),
-  onSurfaceVariant = Color(0xFFBFC9C5),
-  outline = Color(0xFF89938F),
-  outlineVariant = Color(0xFF3F4946),
+  background = Color(0xFF0F172A),
+  onBackground = Color(0xFFEEF0FF),
+  surface = Color(0xFF0F172A),
+  onSurface = Color(0xFFEEF0FF),
+  surfaceVariant = Color(0xFF283044),
+  onSurfaceVariant = Color(0xFFBEC6E0),
+  outline = Color(0xFF8990A8),
+  outlineVariant = Color(0xFF3F465C),
   scrim = Color(0xFF000000),
-  inverseSurface = Color(0xFFDFE4E1),
-  inverseOnSurface = Color(0xFF2B3230),
-  inversePrimary = Color(0xFF0E7C66),
-  surfaceContainerLowest = Color(0xFF0A0F0E),
-  surfaceContainerLow = Color(0xFF171D1B),
-  surfaceContainer = Color(0xFF1B211F),
-  surfaceContainerHigh = Color(0xFF252B29),
-  surfaceContainerHighest = Color(0xFF303634),
+  inverseSurface = Color(0xFFEEF0FF),
+  inverseOnSurface = Color(0xFF131B2E),
+  inversePrimary = Color(0xFF00685D),
+  surfaceContainerLowest = Color(0xFF131B2E),
+  surfaceContainerLow = Color(0xFF182238),
+  surfaceContainer = Color(0xFF1E2942),
+  surfaceContainerHigh = Color(0xFF263350),
+  surfaceContainerHighest = Color(0xFF303E5E),
 )
 
+@Immutable
+data class DirectlineExtendedColors(
+  val primaryFixed: Color,
+  val onPrimaryFixedVariant: Color,
+  val tertiaryFixed: Color,
+  val onTertiaryFixedVariant: Color,
+)
+
+private val LightExtendedColors = DirectlineExtendedColors(
+  primaryFixed = Color(0xFF8FF4E3),
+  onPrimaryFixedVariant = Color(0xFF005047),
+  tertiaryFixed = Color(0xFF9CF2E8),
+  onTertiaryFixedVariant = Color(0xFF00504A),
+)
+
+private val DarkExtendedColors = DirectlineExtendedColors(
+  primaryFixed = Color(0xFF005047),
+  onPrimaryFixedVariant = Color(0xFF8FF4E3),
+  tertiaryFixed = Color(0xFF00504A),
+  onTertiaryFixedVariant = Color(0xFF9CF2E8),
+)
+
+val LocalDirectlineColors = staticCompositionLocalOf { LightExtendedColors }
+
 val DirectlineTypography = Typography(
-  headlineSmall = TextStyle(
+  headlineMedium = TextStyle(
     fontWeight = FontWeight.SemiBold,
     fontSize = 22.sp,
     lineHeight = 28.sp,
   ),
-  titleLarge = TextStyle(
+  headlineSmall = TextStyle(
     fontWeight = FontWeight.SemiBold,
     fontSize = 20.sp,
     lineHeight = 26.sp,
+  ),
+  titleLarge = TextStyle(
+    fontWeight = FontWeight.SemiBold,
+    fontSize = 19.sp,
+    lineHeight = 24.sp,
   ),
   titleMedium = TextStyle(
     fontWeight = FontWeight.SemiBold,
@@ -109,7 +142,7 @@ val DirectlineTypography = Typography(
   bodyLarge = TextStyle(
     fontWeight = FontWeight.Normal,
     fontSize = 16.sp,
-    lineHeight = 22.sp,
+    lineHeight = 24.sp,
   ),
   bodyMedium = TextStyle(
     fontWeight = FontWeight.Normal,
@@ -134,15 +167,33 @@ val DirectlineTypography = Typography(
   labelSmall = TextStyle(
     fontWeight = FontWeight.Medium,
     fontSize = 11.sp,
-    lineHeight = 16.sp,
+    lineHeight = 14.sp,
   ),
 )
+
+object DirectlineMonoText {
+  val labelCode = TextStyle(
+    fontFamily = FontFamily.Monospace,
+    fontWeight = FontWeight.Medium,
+    fontSize = 13.sp,
+    lineHeight = 18.sp,
+    letterSpacing = 0.25.sp,
+  )
+  val labelCodeSm = TextStyle(
+    fontFamily = FontFamily.Monospace,
+    fontWeight = FontWeight.Medium,
+    fontSize = 11.sp,
+    lineHeight = 14.sp,
+    letterSpacing = 0.4.sp,
+  )
+}
 
 object DirectlineSpacing {
   val xs = 4.dp
   val sm = 8.dp
   val md = 16.dp
   val lg = 24.dp
+  val xl = 32.dp
   val maxReadableWidth = 680.dp
 }
 
@@ -158,11 +209,15 @@ fun DirectlineTheme(
   themeMode: ThemeMode = ThemeMode.SYSTEM,
   content: @Composable () -> Unit,
 ) {
-  val colorScheme = if (resolveDarkTheme(themeMode)) DarkColorScheme else LightColorScheme
+  val darkTheme = resolveDarkTheme(themeMode)
+  val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
+  val extendedColors = if (darkTheme) DarkExtendedColors else LightExtendedColors
 
-  MaterialTheme(
-    colorScheme = colorScheme,
-    typography = DirectlineTypography,
-    content = content,
-  )
+  CompositionLocalProvider(LocalDirectlineColors provides extendedColors) {
+    MaterialTheme(
+      colorScheme = colorScheme,
+      typography = DirectlineTypography,
+      content = content,
+    )
+  }
 }

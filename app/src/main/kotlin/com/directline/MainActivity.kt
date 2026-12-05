@@ -1,31 +1,53 @@
 package com.directline
 
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
+import android.content.res.Configuration
+import android.content.res.Resources
 import android.graphics.Color
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import android.view.WindowManager
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.directline.core.ads.InterstitialAdManager
 import com.directline.core.designsystem.DirectlineTheme
 import com.directline.core.designsystem.resolveDarkTheme
 import com.directline.core.navigation.DirectlineApp
+import com.directline.core.security.AppLockAuthenticator
+import com.directline.core.security.AppLockScreen
+import com.directline.domain.model.AppLanguage
 import com.directline.domain.model.UserPreferences
 import com.directline.domain.repository.PreferencesRepository
+import com.directline.widget.DirectlineWidgetProvider
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.MutableStateFlow
+import java.util.Locale
 import javax.inject.Inject
 
 @AndroidEntryPoint
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
 
   @Inject
   lateinit var preferencesRepository: PreferencesRepository
@@ -34,6 +56,7 @@ class MainActivity : ComponentActivity() {
   lateinit var interstitialAdManager: InterstitialAdManager
 
   private val incomingSharedText = MutableStateFlow<String?>(null)
+  private var pendingClipboardPaste = false
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
@@ -41,10 +64,50 @@ class MainActivity : ComponentActivity() {
     enableEdgeToEdge()
 
     setContent {
-      val prefs by preferencesRepository.observePreferences()
-        .collectAsStateWithLifecycle(initialValue = UserPreferences())
+      val loadedPrefs by preferencesRepository.observePreferences()
+        .collectAsStateWithLifecycle(initialValue = null)
+      val prefs = loadedPrefs ?: UserPreferences()
       val sharedText by incomingSharedText.collectAsStateWithLifecycle()
       val darkTheme = resolveDarkTheme(prefs.themeMode)
+
+      var initialLockEvaluated by rememberSaveable { mutableStateOf(false) }
+      var isLocked by rememberSaveable { mutableStateOf(false) }
+      var lockError by remember { mutableStateOf<String?>(null) }
+
+      LaunchedEffect(loadedPrefs?.appLockEnabled) {
+        val currentPrefs = loadedPrefs ?: return@LaunchedEffect
+        if (!initialLockEvaluated) {
+          initialLockEvaluated = true
+          isLocked = currentPrefs.appLockEnabled
+        } else if (!currentPrefs.appLockEnabled) {
+          isLocked = false
+          lockError = null
+        }
+      }
+
+      DisposableEffect(prefs.appLockEnabled) {
+        if (prefs.appLockEnabled) {
+          window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        } else {
+          window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
+        onDispose {}
+      }
+
+      DisposableEffect(this@MainActivity, prefs.appLockEnabled) {
+        val observer = LifecycleEventObserver { _, event ->
+          if (event == Lifecycle.Event.ON_STOP &&
+            prefs.appLockEnabled &&
+            !isChangingConfigurations &&
+            !AppLockAuthenticator.isAuthenticationInProgress
+          ) {
+            isLocked = true
+            lockError = null
+          }
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+      }
 
       DisposableEffect(darkTheme) {
         enableEdgeToEdge(
@@ -62,23 +125,84 @@ class MainActivity : ComponentActivity() {
         onDispose {}
       }
 
-      DirectlineTheme(
-        themeMode = prefs.themeMode,
+      val baseContext = LocalContext.current
+      val baseConfig = LocalConfiguration.current
+      val (localizedContext, localizedConfig) = remember(prefs.appLanguage, baseConfig) {
+        if (prefs.appLanguage == AppLanguage.SYSTEM) {
+          baseContext to baseConfig
+        } else {
+          val locale = Locale.forLanguageTag(prefs.appLanguage.tag)
+          val updatedConfig = Configuration(baseConfig).apply {
+            setLocale(locale)
+            setLayoutDirection(locale)
+          }
+          val localizedResources = baseContext.createConfigurationContext(updatedConfig).resources
+          val wrappedActivityContext: Context = object : ContextWrapper(baseContext) {
+            override fun getResources(): Resources = localizedResources
+          }
+          wrappedActivityContext to updatedConfig
+        }
+      }
+
+      CompositionLocalProvider(
+        LocalContext provides localizedContext,
+        LocalResources provides localizedContext.resources,
+        LocalConfiguration provides localizedConfig,
       ) {
-        Surface(
-          modifier = Modifier.fillMaxSize(),
-          color = MaterialTheme.colorScheme.background,
+        DirectlineTheme(
+          themeMode = prefs.themeMode,
         ) {
-          DirectlineApp(
-            incomingSharedText = sharedText,
-            onConsumeSharedText = { incomingSharedText.value = null },
-            onBeforeWhatsAppLaunch = { proceed ->
-              interstitialAdManager.maybeShowOnAction(
-                activity = this@MainActivity,
-                onComplete = proceed,
-              )
-            },
-          )
+          Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.background,
+          ) {
+            when {
+              loadedPrefs == null -> {
+                // Wait for initial preferences emission so locked content never flashes.
+              }
+
+              prefs.appLockEnabled && isLocked -> {
+                val promptTitle = localizedContext.getString(R.string.app_lock_prompt_title)
+                val promptSubtitle = localizedContext.getString(R.string.app_lock_prompt_subtitle)
+                AppLockScreen(
+                  errorMessage = lockError,
+                  onUnlockClick = {
+                    if (!AppLockAuthenticator.canAuthenticate(this@MainActivity)) {
+                      isLocked = false
+                      lockError = null
+                      return@AppLockScreen
+                    }
+                    lockError = null
+                    AppLockAuthenticator.authenticate(
+                      activity = this@MainActivity,
+                      title = promptTitle,
+                      subtitle = promptSubtitle,
+                      onSuccess = {
+                        lockError = null
+                        isLocked = false
+                      },
+                      onError = { message ->
+                        lockError = message
+                      },
+                    )
+                  },
+                )
+              }
+
+              else -> {
+                DirectlineApp(
+                  incomingSharedText = sharedText,
+                  onConsumeSharedText = { incomingSharedText.value = null },
+                  onBeforeWhatsAppLaunch = { proceed ->
+                    interstitialAdManager.maybeShowOnAction(
+                      activity = this@MainActivity,
+                      onComplete = proceed,
+                    )
+                  },
+                )
+              }
+            }
+          }
         }
       }
     }
@@ -90,12 +214,42 @@ class MainActivity : ComponentActivity() {
     extractSharedText(intent)
   }
 
+  override fun onWindowFocusChanged(hasFocus: Boolean) {
+    super.onWindowFocusChanged(hasFocus)
+    if (hasFocus && pendingClipboardPaste) {
+      consumePendingClipboardPaste()
+    }
+  }
+
   private fun extractSharedText(intent: Intent?) {
     if (intent?.action == Intent.ACTION_SEND && intent.type == "text/plain") {
       val shared = intent.getStringExtra(Intent.EXTRA_TEXT)
       if (!shared.isNullOrBlank()) {
         incomingSharedText.value = shared
       }
+    }
+    if (intent?.getStringExtra(DirectlineWidgetProvider.EXTRA_WIDGET_ACTION) ==
+      DirectlineWidgetProvider.ACTION_PASTE_NUMBER
+    ) {
+      intent.removeExtra(DirectlineWidgetProvider.EXTRA_WIDGET_ACTION)
+      pendingClipboardPaste = true
+      if (hasWindowFocus()) {
+        consumePendingClipboardPaste()
+      }
+    }
+  }
+
+  private fun consumePendingClipboardPaste() {
+    pendingClipboardPaste = false
+    val clipboard = getSystemService(CLIPBOARD_SERVICE) as? ClipboardManager
+    val clip = clipboard?.primaryClip
+    val text = if (clip != null && clip.itemCount > 0) {
+      clip.getItemAt(0)?.coerceToText(this)?.toString()
+    } else {
+      null
+    }
+    if (!text.isNullOrBlank()) {
+      incomingSharedText.value = text
     }
   }
 }

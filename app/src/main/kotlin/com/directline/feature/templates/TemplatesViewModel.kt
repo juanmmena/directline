@@ -19,6 +19,8 @@ import javax.inject.Inject
 
 data class TemplatesUiState(
   val templates: List<MessageTemplate> = emptyList(),
+  val allTemplatesCount: Int = 0,
+  val categoryCounts: Map<String, Int> = emptyMap(),
   val categories: List<TemplateCategory> = emptyList(),
   val searchQuery: String = "",
   val selectedCategoryId: String? = null,
@@ -45,6 +47,10 @@ class TemplatesViewModel @Inject constructor(
     filterState,
   ) { templates, categories, filter ->
     val query = filter.searchQuery.trim()
+    val countsByCategory = templates
+      .mapNotNull { it.categoryId }
+      .groupingBy { it }
+      .eachCount()
     val filtered = templates.filter { template ->
       val matchesCategory = filter.selectedCategoryId == null ||
         template.categoryId == filter.selectedCategoryId
@@ -56,6 +62,8 @@ class TemplatesViewModel @Inject constructor(
     }
     TemplatesUiState(
       templates = filtered,
+      allTemplatesCount = templates.size,
+      categoryCounts = countsByCategory,
       categories = categories,
       searchQuery = filter.searchQuery,
       selectedCategoryId = filter.selectedCategoryId,
@@ -66,6 +74,12 @@ class TemplatesViewModel @Inject constructor(
     started = SharingStarted.WhileSubscribed(5_000),
     initialValue = TemplatesUiState(),
   )
+
+  init {
+    viewModelScope.launch {
+      templateRepository.seedPredefinedTemplatesIfNeeded()
+    }
+  }
 
   fun onSearchQueryChanged(query: String) {
     filterState.update { it.copy(searchQuery = query) }
@@ -123,6 +137,13 @@ class TemplatesViewModel @Inject constructor(
     viewModelScope.launch {
       templateRepository.deleteTemplate(templateId)
       filterState.update { it.copy(feedbackMessage = "Template deleted.") }
+    }
+  }
+
+  fun restoreDefaultTemplates() {
+    viewModelScope.launch {
+      templateRepository.restoreDefaultTemplates()
+      filterState.update { it.copy(feedbackMessage = "Default templates added.") }
     }
   }
 

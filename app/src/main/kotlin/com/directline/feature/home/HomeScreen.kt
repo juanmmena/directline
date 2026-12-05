@@ -1,7 +1,10 @@
 package com.directline.feature.home
 
+import android.content.Intent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,22 +17,37 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.ContentPaste
+import androidx.compose.material.icons.filled.Dialpad
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Phone
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Store
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -38,12 +56,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -55,30 +73,47 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.directline.core.designsystem.CountryPickerDialog
-import com.directline.core.designsystem.DirectlineLogoMark
+import com.directline.R
+import com.directline.core.designsystem.CountryPickerBottomSheet
+import com.directline.core.designsystem.DirectlineMonoText
 import com.directline.core.designsystem.DirectlineSpacing
+import com.directline.core.designsystem.DirectlineTopBar
 import com.directline.core.designsystem.EmptyStateCard
 import com.directline.core.designsystem.ReadableWidthContainer
 import com.directline.core.designsystem.SectionHeader
 import com.directline.core.designsystem.StatusBanner
 import com.directline.core.template.TemplateProcessResult
 import com.directline.core.whatsapp.PhoneNumberValidationResult
+import com.directline.core.whatsapp.WhatsAppDestinationBuilder
 import com.directline.domain.model.InteractionHistory
-import com.directline.domain.model.MessageTemplate
+import com.directline.domain.model.WhatsAppClient
 import java.text.DateFormat
 import java.util.Date
+
+private val QuickPayloadPresets = listOf(
+  R.string.home_preset_greeting_label to R.string.home_preset_greeting_text,
+  R.string.home_preset_on_way_label to R.string.home_preset_on_way_text,
+  R.string.home_preset_location_label to R.string.home_preset_location_text,
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -93,6 +128,9 @@ fun HomeScreen(
   viewModel: HomeViewModel = hiltViewModel(),
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
+  val clipboardManager = LocalClipboardManager.current
+  val context = LocalContext.current
+
   var showCountryPicker by rememberSaveable { mutableStateOf(false) }
   var showTemplatePicker by rememberSaveable { mutableStateOf(false) }
   var templateToFillId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -121,24 +159,43 @@ fun HomeScreen(
     }
   }
 
+  val copyLinkAction: () -> Unit = {
+    val url = state.previewUrl
+    if (url != null) {
+      clipboardManager.setText(AnnotatedString(url))
+      onShowSnackbar("WhatsApp link copied to clipboard.")
+    } else {
+      onShowSnackbar("Enter a valid phone number first.")
+    }
+  }
+
+  val shareLinkAction: () -> Unit = {
+    val url = state.previewUrl
+    if (url != null) {
+      val shareIntent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_TEXT, url)
+      }
+      context.startActivity(Intent.createChooser(shareIntent, "Share WhatsApp link"))
+    } else {
+      onShowSnackbar("Enter a valid phone number first.")
+    }
+  }
+
+  val pastePhoneAction: () -> Unit = {
+    val clipText = clipboardManager.getText()?.text?.trim().orEmpty()
+    if (clipText.isNotEmpty()) {
+      viewModel.onPhoneInputChanged(clipText)
+      onShowSnackbar("Pasted from clipboard.")
+    } else {
+      onShowSnackbar("Clipboard is empty.")
+    }
+  }
+
   Scaffold(
     contentWindowInsets = WindowInsets(0, 0, 0, 0),
     topBar = {
-      TopAppBar(
-        title = {
-          Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-          ) {
-            DirectlineLogoMark(size = 32.dp)
-            Text(
-              text = "Directline",
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis,
-            )
-          }
-        },
-      )
+      DirectlineTopBar(subtitle = stringResource(R.string.nav_direct_chat))
     },
   ) { innerPadding ->
     BoxWithConstraints(
@@ -158,7 +215,7 @@ fun HomeScreen(
         ) {
           Column(
             modifier = Modifier
-              .weight(1.1f)
+              .weight(1.15f)
               .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(DirectlineSpacing.md),
           ) {
@@ -169,26 +226,30 @@ fun HomeScreen(
                 onDismiss = viewModel::dismissSharedNotice,
               )
             }
-            LauncherCard(
+            DirectChatContent(
               state = state,
               validationMessage = viewModel.validationErrorMessage(state.validationResult),
+              onSelectClient = viewModel::onClientSelected,
               onOpenCountryPicker = { showCountryPicker = true },
+              onPastePhone = pastePhoneAction,
               onPhoneChanged = viewModel::onPhoneInputChanged,
               onMessageChanged = viewModel::onMessageInputChanged,
               onOpenTemplatePicker = { showTemplatePicker = true },
               onClearForm = viewModel::clearForm,
+              onCopyLink = copyLinkAction,
+              onShareLink = shareLinkAction,
               onLaunchWhatsApp = { onBeforeWhatsAppLaunch(viewModel::launchWhatsApp) },
             )
           }
 
           LazyColumn(
-            modifier = Modifier.weight(0.9f),
-            verticalArrangement = Arrangement.spacedBy(DirectlineSpacing.md),
+            modifier = Modifier.weight(0.85f),
+            verticalArrangement = Arrangement.spacedBy(DirectlineSpacing.sm),
           ) {
             item(key = "recent_header") {
               SectionHeader(
-                title = "Recent Destinations",
-                actionLabel = if (state.recentHistory.isNotEmpty()) "See all" else null,
+                title = stringResource(R.string.home_recent_destinations),
+                actionLabel = if (state.recentHistory.isNotEmpty()) stringResource(R.string.action_see_all) else null,
                 onActionClick = if (state.recentHistory.isNotEmpty()) onNavigateToHistory else null,
               )
             }
@@ -197,8 +258,8 @@ fun HomeScreen(
               item(key = "recent_empty") {
                 EmptyStateCard(
                   icon = Icons.Default.History,
-                  title = "No recent launches yet",
-                  description = "Numbers you open in WhatsApp will appear here for quick access.",
+                  title = stringResource(R.string.home_no_recent_title),
+                  description = stringResource(R.string.home_no_recent_desc),
                 )
               }
             } else {
@@ -238,23 +299,27 @@ fun HomeScreen(
               }
             }
 
-            item(key = "launcher_card") {
-              LauncherCard(
+            item(key = "direct_chat_content") {
+              DirectChatContent(
                 state = state,
                 validationMessage = viewModel.validationErrorMessage(state.validationResult),
+                onSelectClient = viewModel::onClientSelected,
                 onOpenCountryPicker = { showCountryPicker = true },
+                onPastePhone = pastePhoneAction,
                 onPhoneChanged = viewModel::onPhoneInputChanged,
                 onMessageChanged = viewModel::onMessageInputChanged,
                 onOpenTemplatePicker = { showTemplatePicker = true },
                 onClearForm = viewModel::clearForm,
+                onCopyLink = copyLinkAction,
+                onShareLink = shareLinkAction,
                 onLaunchWhatsApp = { onBeforeWhatsAppLaunch(viewModel::launchWhatsApp) },
               )
             }
 
             item(key = "recent_header") {
               SectionHeader(
-                title = "Recent Destinations",
-                actionLabel = if (state.recentHistory.isNotEmpty()) "See all" else null,
+                title = stringResource(R.string.home_recent_destinations),
+                actionLabel = if (state.recentHistory.isNotEmpty()) stringResource(R.string.action_see_all) else null,
                 onActionClick = if (state.recentHistory.isNotEmpty()) onNavigateToHistory else null,
               )
             }
@@ -263,8 +328,8 @@ fun HomeScreen(
               item(key = "recent_empty") {
                 EmptyStateCard(
                   icon = Icons.Default.History,
-                  title = "No recent launches yet",
-                  description = "Numbers you open in WhatsApp will appear here for quick access.",
+                  title = stringResource(R.string.home_no_recent_title),
+                  description = stringResource(R.string.home_no_recent_desc),
                 )
               }
             } else {
@@ -292,7 +357,7 @@ fun HomeScreen(
   }
 
   if (showCountryPicker) {
-    CountryPickerDialog(
+    CountryPickerBottomSheet(
       countries = state.countries,
       selectedIso = state.selectedCountry?.isoCode,
       allowClear = true,
@@ -302,61 +367,85 @@ fun HomeScreen(
   }
 
   if (showTemplatePicker) {
-    AlertDialog(
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
       onDismissRequest = { showTemplatePicker = false },
-      title = { Text("Choose Template") },
-      text = {
+      sheetState = sheetState,
+    ) {
+      Column(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(horizontal = DirectlineSpacing.md)
+          .padding(bottom = DirectlineSpacing.lg),
+      ) {
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Text(
+            text = stringResource(R.string.home_choose_template),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.semantics { heading() },
+          )
+          IconButton(onClick = { showTemplatePicker = false }) {
+            Icon(
+              imageVector = Icons.Default.Close,
+              contentDescription = stringResource(R.string.action_close),
+            )
+          }
+        }
+        Spacer(modifier = Modifier.height(DirectlineSpacing.sm))
         if (state.templates.isEmpty()) {
-          Text("No templates saved yet. Create one in the Templates tab.")
+          Text(
+            text = stringResource(R.string.home_no_templates_yet),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(vertical = DirectlineSpacing.md),
+          )
         } else {
-          Column(modifier = Modifier.fillMaxWidth()) {
-            LazyColumn(
-              modifier = Modifier
-                .weight(1f, fill = false)
-                .heightIn(max = 320.dp),
-            ) {
-              items(state.templates, key = { it.id }) { template ->
-                Column(
-                  modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .clickable(onClickLabel = "Use ${template.title}") {
-                      showTemplatePicker = false
-                      val vars = viewModel.extractTemplateVariables(template.content)
-                      if (vars.isEmpty()) {
-                        viewModel.applyRenderedTemplate(template.content)
-                      } else {
-                        templateToFillId = template.id
-                      }
+          val useLabel = stringResource(R.string.action_use)
+          LazyColumn(
+            modifier = Modifier
+              .fillMaxWidth()
+              .heightIn(max = 420.dp),
+          ) {
+            items(state.templates, key = { it.id }) { template ->
+              Column(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .heightIn(min = 48.dp)
+                  .clickable(onClickLabel = "$useLabel ${template.title}") {
+                    showTemplatePicker = false
+                    val vars = viewModel.extractTemplateVariables(template.content)
+                    if (vars.isEmpty()) {
+                      viewModel.applyRenderedTemplate(template.content)
+                    } else {
+                      templateToFillId = template.id
                     }
-                    .padding(vertical = 10.dp),
-                ) {
-                  Text(
-                    text = template.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                  )
-                  Text(
-                    text = template.content,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                  )
-                }
-                HorizontalDivider()
+                  }
+                  .padding(vertical = 10.dp),
+              ) {
+                Text(
+                  text = template.title,
+                  style = MaterialTheme.typography.titleSmall,
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                  text = template.content,
+                  style = MaterialTheme.typography.bodySmall,
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  maxLines = 2,
+                  overflow = TextOverflow.Ellipsis,
+                )
               }
+              HorizontalDivider()
             }
           }
         }
-      },
-      confirmButton = {
-        TextButton(onClick = { showTemplatePicker = false }) {
-          Text("Close")
-        }
-      },
-    )
+      }
+    }
   }
 
   templateToFill?.let { template ->
@@ -390,7 +479,7 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(DirectlineSpacing.sm),
       ) {
         Text(
-          text = "Fill Template: ${template.title}",
+          text = stringResource(R.string.templates_fill_title, template.title),
           style = MaterialTheme.typography.titleLarge,
           maxLines = 2,
           overflow = TextOverflow.Ellipsis,
@@ -399,13 +488,16 @@ fun HomeScreen(
           OutlinedTextField(
             value = values[key].orEmpty(),
             onValueChange = { values[key] = it },
-            label = { Text("{{$key}}") },
+            label = { Text(key.replaceFirstChar { it.uppercase() }) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
           )
         }
         Spacer(modifier = Modifier.height(4.dp))
-        Text("Preview", style = MaterialTheme.typography.labelLarge)
+        Text(
+          text = stringResource(R.string.templates_preview),
+          style = MaterialTheme.typography.labelLarge,
+        )
         val previewText = when (processResult) {
           is TemplateProcessResult.Success -> processResult.renderedMessage
           is TemplateProcessResult.MissingVariables -> processResult.partialPreview
@@ -424,7 +516,10 @@ fun HomeScreen(
         }
         if (processResult is TemplateProcessResult.MissingVariables) {
           Text(
-            text = "Fill all variables: ${processResult.missingKeys.joinToString(", ")}",
+            text = stringResource(
+              R.string.templates_missing_vars,
+              processResult.missingKeys.joinToString(", "),
+            ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.error,
           )
@@ -434,7 +529,7 @@ fun HomeScreen(
           horizontalArrangement = Arrangement.End,
         ) {
           TextButton(onClick = { templateToFillId = null }) {
-            Text("Cancel")
+            Text(stringResource(R.string.action_cancel))
           }
           Spacer(modifier = Modifier.width(8.dp))
           Button(
@@ -446,7 +541,7 @@ fun HomeScreen(
             },
             enabled = processResult is TemplateProcessResult.Success,
           ) {
-            Text("Apply")
+            Text(stringResource(R.string.action_apply))
           }
         }
       }
@@ -455,152 +550,619 @@ fun HomeScreen(
 }
 
 @Composable
-private fun LauncherCard(
+private fun DirectChatContent(
   state: HomeUiState,
   validationMessage: String,
+  onSelectClient: (WhatsAppClient) -> Unit,
   onOpenCountryPicker: () -> Unit,
+  onPastePhone: () -> Unit,
   onPhoneChanged: (String) -> Unit,
   onMessageChanged: (String) -> Unit,
   onOpenTemplatePicker: () -> Unit,
   onClearForm: () -> Unit,
+  onCopyLink: () -> Unit,
+  onShareLink: () -> Unit,
   onLaunchWhatsApp: () -> Unit,
 ) {
-  Card(
+  val isValid = state.validationResult is PhoneNumberValidationResult.Valid
+
+  Column(
     modifier = Modifier.fillMaxWidth(),
-    colors = CardDefaults.cardColors(
-      containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-    ),
+    verticalArrangement = Arrangement.spacedBy(DirectlineSpacing.md),
   ) {
-    Column(
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(DirectlineSpacing.md),
-      verticalArrangement = Arrangement.spacedBy(DirectlineSpacing.sm),
+    // 1. WhatsApp vs WA Business Segmented Pill
+    Surface(
+      modifier = Modifier.fillMaxWidth(),
+      shape = RoundedCornerShape(999.dp),
+      color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
-      Text(
-        text = "Start a WhatsApp chat",
-        style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.semantics { heading() },
-      )
-
-      val countrySemantics = state.selectedCountry?.let {
-        "Country ${it.name}, ${it.formattedCallingCode}. Select country"
-      } ?: "Select country calling code"
-      val isPhoneValid = state.validationResult is PhoneNumberValidationResult.Valid
-      val isPhoneError = state.phoneInput.isNotBlank() && !isPhoneValid
-      val supportingFeedback = state.phoneInput.takeIf { it.isNotBlank() }?.let { validationMessage }
-      val fontScale = LocalDensity.current.fontScale
-
-      BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val stackPhoneInputs = maxWidth < 320.dp || fontScale >= 1.3f
-        if (stackPhoneInputs) {
-          Column(verticalArrangement = Arrangement.spacedBy(DirectlineSpacing.sm)) {
-            OutlinedButton(
-              onClick = onOpenCountryPicker,
+      Row(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+      ) {
+        WhatsAppClient.entries.forEach { client ->
+          val selected = state.selectedClient == client
+          Surface(
+            modifier = Modifier
+              .weight(1f)
+              .heightIn(min = 48.dp)
+              .clip(RoundedCornerShape(999.dp))
+              .selectable(
+                selected = selected,
+                role = Role.RadioButton,
+                onClick = { onSelectClient(client) },
+              ),
+            shape = RoundedCornerShape(999.dp),
+            color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+            shadowElevation = if (selected) 2.dp else 0.dp,
+          ) {
+            Row(
               modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .semantics { contentDescription = countrySemantics },
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.Center,
             ) {
+              if (client == WhatsAppClient.WHATSAPP) {
+                Box(
+                  modifier = Modifier
+                    .size(9.dp)
+                    .clip(CircleShape)
+                    .background(
+                      if (selected) {
+                        MaterialTheme.colorScheme.onPrimary
+                      } else {
+                        MaterialTheme.colorScheme.secondary
+                      },
+                    ),
+                )
+              } else {
+                Icon(
+                  imageVector = Icons.Default.Store,
+                  contentDescription = null,
+                  tint = if (selected) {
+                    MaterialTheme.colorScheme.onPrimary
+                  } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                  },
+                  modifier = Modifier.size(18.dp),
+                )
+              }
+              Spacer(modifier = Modifier.width(6.dp))
               Text(
-                text = state.selectedCountry?.let {
-                  val flag = it.flagEmoji.takeIf { f -> f.isNotEmpty() }?.let { f -> "$f " }.orEmpty()
-                  "$flag${it.name} (${it.formattedCallingCode})"
-                } ?: "Select country",
+                text = client.displayName,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                color = if (selected) {
+                  MaterialTheme.colorScheme.onPrimary
+                } else {
+                  MaterialTheme.colorScheme.onSurfaceVariant
+                },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
               )
-              Icon(Icons.Default.ArrowDropDown, contentDescription = null)
             }
-            PhoneNumberField(
-              value = state.phoneInput,
-              isError = isPhoneError,
-              supportingFeedback = supportingFeedback,
-              isValid = isPhoneValid,
-              onValueChange = onPhoneChanged,
-              modifier = Modifier.fillMaxWidth(),
-            )
-          }
-        } else {
-          Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(DirectlineSpacing.sm),
-            verticalAlignment = Alignment.Top,
-          ) {
-            OutlinedButton(
-              onClick = onOpenCountryPicker,
-              modifier = Modifier
-                .heightIn(min = 56.dp)
-                .semantics { contentDescription = countrySemantics },
-              contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
-            ) {
-              Text(
-                text = state.selectedCountry?.let {
-                  val flag = it.flagEmoji.takeIf { f -> f.isNotEmpty() }?.let { f -> "$f " }.orEmpty()
-                  "$flag${it.formattedCallingCode}"
-                } ?: "Country",
-                maxLines = 1,
-                softWrap = false,
-              )
-              Icon(Icons.Default.ArrowDropDown, contentDescription = null)
-            }
-            PhoneNumberField(
-              value = state.phoneInput,
-              isError = isPhoneError,
-              supportingFeedback = supportingFeedback,
-              isValid = isPhoneValid,
-              onValueChange = onPhoneChanged,
-              modifier = Modifier.weight(1f),
-            )
           }
         }
       }
+    }
 
-      OutlinedTextField(
-        value = state.messageInput,
-        onValueChange = onMessageChanged,
-        label = { Text("Optional message") },
-        placeholder = { Text("Write a message to prefill in WhatsApp...") },
-        minLines = 3,
-        maxLines = 6,
-        modifier = Modifier.fillMaxWidth(),
-      )
+    // 2. Phone Number Card
+    Card(
+      modifier = Modifier.fillMaxWidth(),
+      shape = RoundedCornerShape(16.dp),
+      colors = CardDefaults.cardColors(
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+      ),
+    ) {
+      Column(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(DirectlineSpacing.md),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+      ) {
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            Icon(
+              imageVector = Icons.Default.Dialpad,
+              contentDescription = null,
+              tint = MaterialTheme.colorScheme.primary,
+              modifier = Modifier.size(20.dp),
+            )
+            Text(
+              text = stringResource(R.string.home_phone_number),
+              style = MaterialTheme.typography.titleMedium,
+              modifier = Modifier.semantics { heading() },
+            )
+          }
+          Surface(
+            modifier = Modifier
+              .clip(RoundedCornerShape(999.dp))
+              .clickable(onClick = onPastePhone),
+            shape = RoundedCornerShape(999.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+          ) {
+            Row(
+              modifier = Modifier
+                .heightIn(min = 36.dp)
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+              Icon(
+                imageVector = Icons.Default.ContentPaste,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(15.dp),
+              )
+              Text(
+                text = stringResource(R.string.action_paste),
+                style = DirectlineMonoText.labelCodeSm,
+                color = MaterialTheme.colorScheme.onSurface,
+              )
+            }
+          }
+        }
+
+        val countrySemantics = state.selectedCountry?.let {
+          "Country ${it.name}, ${it.formattedCallingCode}. Select country"
+        } ?: "Select country calling code"
+        val isPhoneError = state.phoneInput.isNotBlank() && !isValid
+        val fontScale = LocalDensity.current.fontScale
+
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+          val stackPhoneInputs = maxWidth < 320.dp || fontScale >= 1.3f
+          if (stackPhoneInputs) {
+            Column(verticalArrangement = Arrangement.spacedBy(DirectlineSpacing.sm)) {
+              CountryPickerPill(
+                state = state,
+                countrySemantics = countrySemantics,
+                showFullName = true,
+                onClick = onOpenCountryPicker,
+                modifier = Modifier.fillMaxWidth(),
+              )
+              PhoneNumberField(
+                value = state.phoneInput,
+                isError = isPhoneError,
+                isValid = isValid,
+                onValueChange = onPhoneChanged,
+                modifier = Modifier.fillMaxWidth(),
+              )
+            }
+          } else {
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.spacedBy(DirectlineSpacing.sm),
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              CountryPickerPill(
+                state = state,
+                countrySemantics = countrySemantics,
+                showFullName = false,
+                onClick = onOpenCountryPicker,
+              )
+              PhoneNumberField(
+                value = state.phoneInput,
+                isError = isPhoneError,
+                isValid = isValid,
+                onValueChange = onPhoneChanged,
+                modifier = Modifier.weight(1f),
+              )
+            }
+          }
+        }
+
+        // Live Canonical E.164 Verification Row
+        if (state.phoneInput.isNotBlank()) {
+          val validResult = state.validationResult as? PhoneNumberValidationResult.Valid
+          Row(
+            modifier = Modifier
+              .fillMaxWidth()
+              .semantics { liveRegion = LiveRegionMode.Polite },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+          ) {
+            if (validResult != null) {
+              Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.weight(1f),
+              ) {
+                Icon(
+                  imageVector = Icons.Default.Lock,
+                  contentDescription = null,
+                  tint = MaterialTheme.colorScheme.secondary,
+                  modifier = Modifier.size(14.dp),
+                )
+                Text(
+                  text = validResult.normalizedE164,
+                  style = DirectlineMonoText.labelCodeSm,
+                  fontWeight = FontWeight.SemiBold,
+                  color = MaterialTheme.colorScheme.primary,
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis,
+                )
+              }
+              Text(
+                text = stringResource(R.string.home_valid),
+                style = DirectlineMonoText.labelCodeSm,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.secondary,
+              )
+            } else {
+              Text(
+                text = validationMessage,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.weight(1f),
+              )
+            }
+          }
+        }
+      }
+    }
+
+    // 4. Initial Payload Card
+    Card(
+      modifier = Modifier.fillMaxWidth(),
+      shape = RoundedCornerShape(16.dp),
+      colors = CardDefaults.cardColors(
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+      ),
+    ) {
+      Column(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(DirectlineSpacing.md),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+      ) {
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            Icon(
+              imageVector = Icons.AutoMirrored.Filled.Chat,
+              contentDescription = null,
+              tint = MaterialTheme.colorScheme.primary,
+              modifier = Modifier.size(20.dp),
+            )
+            Text(
+              text = stringResource(R.string.home_message),
+              style = MaterialTheme.typography.titleMedium,
+              modifier = Modifier.semantics { heading() },
+            )
+          }
+          Text(
+            text = "${state.messageInput.length} / ${WhatsAppDestinationBuilder.MAX_MESSAGE_LENGTH}",
+            style = DirectlineMonoText.labelCodeSm,
+            color = if (state.messageInput.length >= WhatsAppDestinationBuilder.MAX_MESSAGE_LENGTH) {
+              MaterialTheme.colorScheme.error
+            } else {
+              MaterialTheme.colorScheme.onSurfaceVariant
+            },
+          )
+        }
+
+        // Quick Template Insertion Chips
+        LazyRow(
+          horizontalArrangement = Arrangement.spacedBy(DirectlineSpacing.sm),
+        ) {
+          items(QuickPayloadPresets, key = { it.first }) { (labelRes, presetTextRes) ->
+            val label = stringResource(labelRes)
+            val presetText = stringResource(presetTextRes)
+            Surface(
+              modifier = Modifier
+                .clip(RoundedCornerShape(999.dp))
+                .clickable { onMessageChanged(presetText) },
+              shape = RoundedCornerShape(999.dp),
+              color = MaterialTheme.colorScheme.surface,
+              shadowElevation = 1.dp,
+            ) {
+              Row(
+                modifier = Modifier
+                  .heightIn(min = 36.dp)
+                  .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+              ) {
+                Icon(
+                  imageVector = Icons.Default.Add,
+                  contentDescription = null,
+                  tint = MaterialTheme.colorScheme.primary,
+                  modifier = Modifier.size(15.dp),
+                )
+                Text(
+                  text = label,
+                  style = MaterialTheme.typography.labelMedium,
+                  color = MaterialTheme.colorScheme.onSurface,
+                )
+              }
+            }
+          }
+          item(key = "all_templates_chip") {
+            Surface(
+              modifier = Modifier
+                .clip(RoundedCornerShape(999.dp))
+                .clickable(onClick = onOpenTemplatePicker),
+              shape = RoundedCornerShape(999.dp),
+              color = MaterialTheme.colorScheme.surfaceContainerHighest,
+            ) {
+              Row(
+                modifier = Modifier
+                  .heightIn(min = 36.dp)
+                  .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+              ) {
+                Text(
+                  text = stringResource(R.string.nav_templates),
+                  style = MaterialTheme.typography.labelMedium,
+                  color = MaterialTheme.colorScheme.primary,
+                )
+              }
+            }
+          }
+        }
+
+        OutlinedTextField(
+          value = state.messageInput,
+          onValueChange = onMessageChanged,
+          placeholder = { Text(stringResource(R.string.home_message_placeholder)) },
+          minLines = 3,
+          maxLines = 6,
+          shape = RoundedCornerShape(12.dp),
+          colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surface,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+            unfocusedBorderColor = Color.Transparent,
+            focusedBorderColor = MaterialTheme.colorScheme.primary,
+          ),
+          modifier = Modifier.fillMaxWidth(),
+        )
+
+        // Direct Deep Link Preview Pill
+        state.previewUrl?.let { url ->
+          Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(10.dp),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+          ) {
+            Row(
+              modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+              Icon(
+                imageVector = Icons.Default.Link,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(16.dp),
+              )
+              Text(
+                text = url.removePrefix("https://"),
+                style = DirectlineMonoText.labelCodeSm,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+              )
+              Row(
+                modifier = Modifier
+                  .clip(RoundedCornerShape(8.dp))
+                  .clickable(onClick = onCopyLink)
+                  .padding(horizontal = 6.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+              ) {
+                Icon(
+                  imageVector = Icons.Default.ContentCopy,
+                  contentDescription = null,
+                  tint = MaterialTheme.colorScheme.primary,
+                  modifier = Modifier.size(14.dp),
+                )
+                Text(
+                  text = stringResource(R.string.action_copy),
+                  style = MaterialTheme.typography.labelMedium,
+                  fontWeight = FontWeight.SemiBold,
+                  color = MaterialTheme.colorScheme.primary,
+                )
+              }
+            }
+          }
+        }
+
+        if (state.phoneInput.isNotBlank() || state.messageInput.isNotBlank()) {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+          ) {
+            TextButton(onClick = onClearForm) {
+              Text(stringResource(R.string.home_clear_draft))
+            }
+          }
+        }
+      }
+    }
+
+    // 5. Primary Action Stack
+    Column(verticalArrangement = Arrangement.spacedBy(DirectlineSpacing.sm)) {
+      Button(
+        onClick = onLaunchWhatsApp,
+        enabled = isValid,
+        shape = RoundedCornerShape(999.dp),
+        colors = ButtonDefaults.buttonColors(
+          containerColor = MaterialTheme.colorScheme.primary,
+          contentColor = MaterialTheme.colorScheme.onPrimary,
+          disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+          disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        ),
+        elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp),
+        modifier = Modifier
+          .fillMaxWidth()
+          .heightIn(min = 52.dp),
+      ) {
+        Icon(
+          imageVector = Icons.AutoMirrored.Filled.Send,
+          contentDescription = null,
+          modifier = Modifier.size(18.dp),
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+          text = stringResource(
+            if (state.selectedClient == WhatsAppClient.WHATSAPP_BUSINESS) {
+              R.string.home_open_wa_business
+            } else {
+              R.string.home_open_whatsapp
+            },
+          ),
+          style = MaterialTheme.typography.labelLarge,
+          fontWeight = FontWeight.SemiBold,
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Icon(
+          imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+          contentDescription = null,
+          modifier = Modifier.size(18.dp),
+        )
+      }
 
       Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(DirectlineSpacing.sm),
       ) {
-        AssistChip(
-          onClick = onOpenTemplatePicker,
-          label = { Text("Use template") },
-          leadingIcon = {
-            Icon(Icons.Default.Description, contentDescription = null)
-          },
-        )
-        if (state.phoneInput.isNotBlank() || state.messageInput.isNotBlank()) {
-          TextButton(onClick = onClearForm) {
-            Text("Clear")
+        Surface(
+          modifier = Modifier
+            .weight(1f)
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(999.dp))
+            .clickable(enabled = isValid, onClick = onCopyLink),
+          shape = RoundedCornerShape(999.dp),
+          color = MaterialTheme.colorScheme.surfaceContainer,
+        ) {
+          Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+          ) {
+            Icon(
+              imageVector = Icons.Default.Link,
+              contentDescription = null,
+              tint = if (isValid) {
+                MaterialTheme.colorScheme.primary
+              } else {
+                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
+              },
+              modifier = Modifier.size(18.dp),
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+              text = stringResource(R.string.home_copy_link),
+              style = MaterialTheme.typography.labelLarge,
+              color = if (isValid) {
+                MaterialTheme.colorScheme.primary
+              } else {
+                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
+              },
+            )
+          }
+        }
+
+        Surface(
+          modifier = Modifier
+            .weight(1f)
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(999.dp))
+            .clickable(enabled = isValid, onClick = onShareLink),
+          shape = RoundedCornerShape(999.dp),
+          color = MaterialTheme.colorScheme.surfaceContainer,
+        ) {
+          Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+          ) {
+            Icon(
+              imageVector = Icons.Default.Share,
+              contentDescription = null,
+              tint = if (isValid) {
+                MaterialTheme.colorScheme.onSurface
+              } else {
+                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
+              },
+              modifier = Modifier.size(18.dp),
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+              text = stringResource(R.string.action_share),
+              style = MaterialTheme.typography.labelLarge,
+              color = if (isValid) {
+                MaterialTheme.colorScheme.onSurface
+              } else {
+                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
+              },
+            )
           }
         }
       }
+    }
+  }
+}
 
-      Button(
-        onClick = onLaunchWhatsApp,
-        enabled = state.validationResult is PhoneNumberValidationResult.Valid,
-        modifier = Modifier
-          .fillMaxWidth()
-          .heightIn(min = 48.dp),
-      ) {
-        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null)
-        Spacer(modifier = Modifier.width(DirectlineSpacing.sm))
-        Text("Open in WhatsApp")
-      }
+@Composable
+private fun CountryPickerPill(
+  state: HomeUiState,
+  countrySemantics: String,
+  showFullName: Boolean,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  Surface(
+    modifier = modifier
+      .heightIn(min = 56.dp)
+      .clip(RoundedCornerShape(12.dp))
+      .clickable(onClick = onClick)
+      .semantics { contentDescription = countrySemantics },
+    shape = RoundedCornerShape(12.dp),
+    color = MaterialTheme.colorScheme.surfaceContainer,
+  ) {
+    Row(
+      modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.Center,
+    ) {
+      val label = state.selectedCountry?.let {
+        val flag = it.flagEmoji.takeIf { f -> f.isNotEmpty() }?.let { f -> "$f " }.orEmpty()
+        if (showFullName) "$flag${it.name} (${it.formattedCallingCode})" else "$flag${it.formattedCallingCode}"
+      } ?: if (showFullName) "Select country" else "Country"
 
       Text(
-        text = "Directline never sends messages automatically. WhatsApp opens with your draft ready to review.",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        text = label,
+        style = DirectlineMonoText.labelCode,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onSurface,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+      )
+      Icon(
+        imageVector = Icons.Default.ArrowDropDown,
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
       )
     }
   }
@@ -610,7 +1172,6 @@ private fun LauncherCard(
 private fun PhoneNumberField(
   value: String,
   isError: Boolean,
-  supportingFeedback: String?,
   isValid: Boolean,
   onValueChange: (String) -> Unit,
   modifier: Modifier = Modifier,
@@ -618,24 +1179,33 @@ private fun PhoneNumberField(
   OutlinedTextField(
     value = value,
     onValueChange = onValueChange,
-    label = { Text("Phone number") },
-    placeholder = { Text("+57 300 123 4567") },
+    placeholder = { Text("+57 300 123 4567", style = DirectlineMonoText.labelCode) },
+    textStyle = DirectlineMonoText.labelCode,
     singleLine = true,
+    shape = RoundedCornerShape(12.dp),
+    colors = OutlinedTextFieldDefaults.colors(
+      focusedContainerColor = MaterialTheme.colorScheme.surface,
+      unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+      unfocusedBorderColor = Color.Transparent,
+      focusedBorderColor = MaterialTheme.colorScheme.primary,
+      errorBorderColor = MaterialTheme.colorScheme.error,
+    ),
     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
     trailingIcon = {
-      if (value.isNotEmpty()) {
-        IconButton(onClick = { onValueChange("") }) {
-          Icon(Icons.Default.Clear, contentDescription = "Clear phone number")
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        if (isValid) {
+          Icon(
+            imageVector = Icons.Default.CheckCircle,
+            contentDescription = "Valid phone number",
+            tint = MaterialTheme.colorScheme.secondary,
+            modifier = Modifier.size(20.dp),
+          )
         }
-      }
-    },
-    supportingText = supportingFeedback?.let { msg ->
-      {
-        Text(
-          text = msg,
-          color = if (isValid) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
-          modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        )
+        if (value.isNotEmpty()) {
+          IconButton(onClick = { onValueChange("") }) {
+            Icon(Icons.Default.Clear, contentDescription = "Clear phone number")
+          }
+        }
       }
     },
     isError = isError,
@@ -661,9 +1231,11 @@ private fun RecentHistoryCard(
         onClickLabel = "Prefill $label in launcher",
         onClick = onPrefill,
       ),
+    shape = RoundedCornerShape(14.dp),
     colors = CardDefaults.cardColors(
-      containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+      containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
     ),
+    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
   ) {
     Row(
       modifier = Modifier
@@ -671,16 +1243,26 @@ private fun RecentHistoryCard(
         .padding(12.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      Icon(
-        imageVector = Icons.Default.Phone,
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.primary,
-      )
+      Box(
+        modifier = Modifier
+          .size(36.dp)
+          .clip(CircleShape)
+          .background(MaterialTheme.colorScheme.surfaceContainer),
+        contentAlignment = Alignment.Center,
+      ) {
+        Icon(
+          imageVector = Icons.Default.Phone,
+          contentDescription = null,
+          tint = MaterialTheme.colorScheme.primary,
+          modifier = Modifier.size(18.dp),
+        )
+      }
       Spacer(modifier = Modifier.width(12.dp))
       Column(modifier = Modifier.weight(1f)) {
         Text(
           text = label,
-          style = MaterialTheme.typography.titleSmall,
+          style = DirectlineMonoText.labelCode,
+          fontWeight = FontWeight.SemiBold,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
