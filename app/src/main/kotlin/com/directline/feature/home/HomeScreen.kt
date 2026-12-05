@@ -554,7 +554,6 @@ private fun DirectChatContent(
       ) {
         WhatsAppClient.entries.forEach { client ->
           val selected = state.selectedClient == client
-          val isDefault = state.defaultClient == client
           Surface(
             modifier = Modifier
               .weight(1f)
@@ -566,7 +565,7 @@ private fun DirectChatContent(
                 onClick = { onSelectClient(client) },
               ),
             shape = RoundedCornerShape(999.dp),
-            color = if (selected) MaterialTheme.colorScheme.surface else Color.Transparent,
+            color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
             shadowElevation = if (selected) 2.dp else 0.dp,
           ) {
             Row(
@@ -581,14 +580,20 @@ private fun DirectChatContent(
                   modifier = Modifier
                     .size(9.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.secondary),
+                    .background(
+                      if (selected) {
+                        MaterialTheme.colorScheme.onPrimary
+                      } else {
+                        MaterialTheme.colorScheme.secondary
+                      },
+                    ),
                 )
               } else {
                 Icon(
                   imageVector = Icons.Default.Store,
                   contentDescription = null,
                   tint = if (selected) {
-                    MaterialTheme.colorScheme.primary
+                    MaterialTheme.colorScheme.onPrimary
                   } else {
                     MaterialTheme.colorScheme.onSurfaceVariant
                   },
@@ -601,27 +606,13 @@ private fun DirectChatContent(
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                 color = if (selected) {
-                  MaterialTheme.colorScheme.onSurface
+                  MaterialTheme.colorScheme.onPrimary
                 } else {
                   MaterialTheme.colorScheme.onSurfaceVariant
                 },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
               )
-              if (isDefault && selected) {
-                Spacer(modifier = Modifier.width(6.dp))
-                Surface(
-                  shape = RoundedCornerShape(999.dp),
-                  color = MaterialTheme.colorScheme.secondaryContainer,
-                ) {
-                  Text(
-                    text = "Default",
-                    style = DirectlineMonoText.labelCodeSm,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                  )
-                }
-              }
             }
           }
         }

@@ -298,7 +298,7 @@ fun SettingsScreen(
                           ),
                         shape = RoundedCornerShape(10.dp),
                         color = if (selected) {
-                          MaterialTheme.colorScheme.primaryContainer
+                          MaterialTheme.colorScheme.primary
                         } else {
                           MaterialTheme.colorScheme.surfaceContainerHigh
                         },
@@ -316,7 +316,7 @@ fun SettingsScreen(
                             },
                             contentDescription = null,
                             tint = if (selected) {
-                              MaterialTheme.colorScheme.onPrimaryContainer
+                              MaterialTheme.colorScheme.onPrimary
                             } else {
                               MaterialTheme.colorScheme.onSurfaceVariant
                             },
@@ -327,7 +327,7 @@ fun SettingsScreen(
                             text = client.displayName,
                             style = MaterialTheme.typography.labelLarge,
                             color = if (selected) {
-                              MaterialTheme.colorScheme.onPrimaryContainer
+                              MaterialTheme.colorScheme.onPrimary
                             } else {
                               MaterialTheme.colorScheme.onSurface
                             },
