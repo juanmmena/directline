@@ -2,9 +2,11 @@ package com.directline.feature.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.directline.R
 import com.directline.core.share.SharedTextPhoneExtractor
 import com.directline.core.template.TemplateProcessResult
 import com.directline.core.template.TemplateProcessor
+import com.directline.core.ui.UiText
 import com.directline.core.whatsapp.CountryCodeProvider
 import com.directline.core.whatsapp.CountryInfo
 import com.directline.core.whatsapp.DestinationValidationResult
@@ -21,11 +23,14 @@ import com.directline.domain.repository.PreferencesRepository
 import com.directline.domain.repository.TemplateRepository
 import com.directline.domain.usecase.LaunchWhatsAppUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -39,13 +44,33 @@ data class HomeUiState(
   val messageInput: String = "",
   val validationResult: PhoneNumberValidationResult = PhoneNumberValidationResult.Empty,
   val previewUrl: String? = null,
-  val feedbackMessage: String? = null,
-  val isFeedbackError: Boolean = false,
-  val incomingSharedNotice: String? = null,
+  val incomingSharedNotice: UiText? = null,
   val recentHistory: List<InteractionHistory> = emptyList(),
   val templates: List<MessageTemplate> = emptyList(),
   val countries: List<CountryInfo> = emptyList(),
 )
+
+sealed interface HomeUiAction {
+  data class SelectClient(val client: WhatsAppClient) : HomeUiAction
+  data class PhoneChanged(val value: String) : HomeUiAction
+  data class SelectCountry(val country: CountryInfo?) : HomeUiAction
+  data class MessageChanged(val value: String) : HomeUiAction
+  data object ClearForm : HomeUiAction
+  data object DismissSharedNotice : HomeUiAction
+  data class ApplySharedText(val sharedText: String) : HomeUiAction
+  data class PrefillFromHistory(val phoneE164: String, val message: String? = null) : HomeUiAction
+  data class ApplyRenderedTemplate(val renderedMessage: String) : HomeUiAction
+  data object LaunchWhatsApp : HomeUiAction
+  data class LaunchNormalized(val normalizedE164: String) : HomeUiAction
+  data object CopyLink : HomeUiAction
+  data object ShareLink : HomeUiAction
+}
+
+sealed interface HomeUiEffect {
+  data class ShowSnackbar(val message: UiText, val isError: Boolean = false) : HomeUiEffect
+  data class CopyToClipboard(val text: String, val confirmation: UiText) : HomeUiEffect
+  data class ShareText(val text: String) : HomeUiEffect
+}
 
 private data class HomeFormState(
   val phoneInput: String = "",
@@ -54,9 +79,7 @@ private data class HomeFormState(
   val defaultClient: WhatsAppClient = WhatsAppClient.WHATSAPP,
   val validationResult: PhoneNumberValidationResult = PhoneNumberValidationResult.Empty,
   val messageInput: String = "",
-  val feedbackMessage: String? = null,
-  val isFeedbackError: Boolean = false,
-  val incomingSharedNotice: String? = null,
+  val incomingSharedNotice: UiText? = null,
 )
 
 @HiltViewModel
@@ -73,8 +96,9 @@ class HomeViewModel @Inject constructor(
 ) : ViewModel() {
 
   private val countriesState = MutableStateFlow<List<CountryInfo>>(emptyList())
-
   private val formState = MutableStateFlow(HomeFormState())
+  private val effectsChannel = Channel<HomeUiEffect>(Channel.BUFFERED)
+  val effects: Flow<HomeUiEffect> = effectsChannel.receiveAsFlow()
 
   val uiState: StateFlow<HomeUiState> = combine(
     formState,
@@ -94,8 +118,6 @@ class HomeViewModel @Inject constructor(
       messageInput = form.messageInput,
       validationResult = form.validationResult,
       previewUrl = previewUrl,
-      feedbackMessage = form.feedbackMessage,
-      isFeedbackError = form.isFeedbackError,
       incomingSharedNotice = form.incomingSharedNotice,
       recentHistory = recent,
       templates = templates,
@@ -112,6 +134,7 @@ class HomeViewModel @Inject constructor(
       templateRepository.seedPredefinedTemplatesIfNeeded()
       val loadedCountries = countryCodeProvider.getAllCountries()
       countriesState.value = loadedCountries
+
       val prefs = preferencesRepository.observePreferences().first()
       val defaultCountry = prefs.defaultCountryIso
         .takeIf { it.isNotBlank() }
@@ -129,8 +152,22 @@ class HomeViewModel @Inject constructor(
     }
   }
 
-  fun onClientSelected(client: WhatsAppClient) {
-    formState.update { it.copy(selectedClient = client, feedbackMessage = null) }
+  fun onAction(action: HomeUiAction) {
+    when (action) {
+      is HomeUiAction.SelectClient -> formState.update { it.copy(selectedClient = action.client) }
+      is HomeUiAction.PhoneChanged -> onPhoneInputChanged(action.value)
+      is HomeUiAction.SelectCountry -> onCountrySelected(action.country)
+      is HomeUiAction.MessageChanged -> onMessageInputChanged(action.value)
+      HomeUiAction.ClearForm -> clearForm()
+      HomeUiAction.DismissSharedNotice -> formState.update { it.copy(incomingSharedNotice = null) }
+      is HomeUiAction.ApplySharedText -> applyIncomingSharedText(action.sharedText)
+      is HomeUiAction.PrefillFromHistory -> prefillFromHistory(action.phoneE164, action.message)
+      is HomeUiAction.ApplyRenderedTemplate -> applyRenderedTemplate(action.renderedMessage)
+      HomeUiAction.LaunchWhatsApp -> launchWhatsApp()
+      is HomeUiAction.LaunchNormalized -> launchNormalizedNumber(action.normalizedE164)
+      HomeUiAction.CopyLink -> copyCurrentLink()
+      HomeUiAction.ShareLink -> shareCurrentLink()
+    }
   }
 
   private fun validatePhone(rawInput: String, country: CountryInfo?): PhoneNumberValidationResult =
@@ -151,58 +188,44 @@ class HomeViewModel @Inject constructor(
     ) ?: currentCountry
   }
 
-  fun onPhoneInputChanged(value: String) {
+  private fun onPhoneInputChanged(value: String) {
     formState.update {
       val resolvedCountry = resolveCountryForInput(value, it.selectedCountry)
       it.copy(
         phoneInput = value,
         selectedCountry = resolvedCountry,
         validationResult = validatePhone(value, resolvedCountry),
-        feedbackMessage = null,
       )
     }
   }
 
-  fun onCountrySelected(country: CountryInfo?) {
+  private fun onCountrySelected(country: CountryInfo?) {
     formState.update {
       it.copy(
         selectedCountry = country,
         validationResult = validatePhone(it.phoneInput, country),
-        feedbackMessage = null,
       )
     }
   }
 
-  fun onMessageInputChanged(value: String) {
+  private fun onMessageInputChanged(value: String) {
     formState.update {
-      it.copy(
-        messageInput = value.take(WhatsAppDestinationBuilder.MAX_MESSAGE_LENGTH),
-        feedbackMessage = null,
-      )
+      it.copy(messageInput = value.take(WhatsAppDestinationBuilder.MAX_MESSAGE_LENGTH))
     }
   }
 
-  fun clearForm() {
+  private fun clearForm() {
     formState.update {
       it.copy(
         phoneInput = "",
         validationResult = PhoneNumberValidationResult.Empty,
         messageInput = "",
-        feedbackMessage = null,
         incomingSharedNotice = null,
       )
     }
   }
 
-  fun dismissFeedback() {
-    formState.update { it.copy(feedbackMessage = null) }
-  }
-
-  fun dismissSharedNotice() {
-    formState.update { it.copy(incomingSharedNotice = null) }
-  }
-
-  fun applyIncomingSharedText(sharedText: String) {
+  private fun applyIncomingSharedText(sharedText: String) {
     val extracted = sharedTextPhoneExtractor.extract(sharedText)
     if (extracted.extractedPhoneNumber != null) {
       formState.update {
@@ -211,21 +234,17 @@ class HomeViewModel @Inject constructor(
           phoneInput = extracted.extractedPhoneNumber,
           selectedCountry = resolvedCountry,
           validationResult = validatePhone(extracted.extractedPhoneNumber, resolvedCountry),
-          incomingSharedNotice = "Shared number loaded for review. Verify the number and country before opening WhatsApp.",
-          feedbackMessage = null,
+          incomingSharedNotice = UiText.Resource(R.string.msg_shared_number_loaded),
         )
       }
     } else {
       formState.update {
-        it.copy(
-          incomingSharedNotice = "No valid phone number was found in the shared content.",
-          feedbackMessage = null,
-        )
+        it.copy(incomingSharedNotice = UiText.Resource(R.string.msg_shared_number_not_found))
       }
     }
   }
 
-  fun prefillFromHistory(phoneE164: String, message: String? = null) {
+  private fun prefillFromHistory(phoneE164: String, message: String?) {
     formState.update {
       val resolvedCountry = resolveCountryForInput(phoneE164, it.selectedCountry)
       it.copy(
@@ -233,19 +252,49 @@ class HomeViewModel @Inject constructor(
         selectedCountry = resolvedCountry,
         validationResult = validatePhone(phoneE164, resolvedCountry),
         messageInput = message ?: it.messageInput,
-        feedbackMessage = null,
       )
     }
   }
 
-  fun applyRenderedTemplate(renderedMessage: String) {
+  private fun applyRenderedTemplate(renderedMessage: String) {
     formState.update {
-      it.copy(
-        messageInput = renderedMessage.take(WhatsAppDestinationBuilder.MAX_MESSAGE_LENGTH),
-        feedbackMessage = "Template applied to message.",
-        isFeedbackError = false,
+      it.copy(messageInput = renderedMessage.take(WhatsAppDestinationBuilder.MAX_MESSAGE_LENGTH))
+    }
+    effectsChannel.trySend(HomeUiEffect.ShowSnackbar(UiText.Resource(R.string.msg_template_applied)))
+  }
+
+  private fun copyCurrentLink() {
+    val url = currentPreviewUrl()
+    if (url != null) {
+      effectsChannel.trySend(
+        HomeUiEffect.CopyToClipboard(
+          text = url,
+          confirmation = UiText.Resource(R.string.msg_link_copied),
+        ),
+      )
+    } else {
+      effectsChannel.trySend(
+        HomeUiEffect.ShowSnackbar(UiText.Resource(R.string.msg_enter_valid_phone_first), isError = true),
       )
     }
+  }
+
+  private fun shareCurrentLink() {
+    val url = currentPreviewUrl()
+    if (url != null) {
+      effectsChannel.trySend(HomeUiEffect.ShareText(url))
+    } else {
+      effectsChannel.trySend(
+        HomeUiEffect.ShowSnackbar(UiText.Resource(R.string.msg_enter_valid_phone_first), isError = true),
+      )
+    }
+  }
+
+  private fun currentPreviewUrl(): String? {
+    val form = formState.value
+    val valid = form.validationResult as? PhoneNumberValidationResult.Valid ?: return null
+    return (destinationBuilder.build(valid.normalizedE164, form.messageInput) as? DestinationValidationResult.Valid)
+      ?.destination?.url
   }
 
   fun extractTemplateVariables(content: String): List<String> =
@@ -254,7 +303,7 @@ class HomeViewModel @Inject constructor(
   fun processTemplate(content: String, values: Map<String, String>): TemplateProcessResult =
     templateProcessor.process(content, values)
 
-  fun launchWhatsApp() {
+  private fun launchWhatsApp() {
     val current = formState.value
     viewModelScope.launch {
       val result = launchWhatsAppUseCase(
@@ -267,7 +316,7 @@ class HomeViewModel @Inject constructor(
     }
   }
 
-  fun launchNormalizedNumber(normalizedE164: String) {
+  private fun launchNormalizedNumber(normalizedE164: String) {
     val current = formState.value
     viewModelScope.launch {
       val result = launchWhatsAppUseCase.launchNormalized(
@@ -282,39 +331,43 @@ class HomeViewModel @Inject constructor(
   private fun handleLaunchResult(result: WhatsAppLaunchResult) {
     val (msg, isError) = when (result) {
       is WhatsAppLaunchResult.LaunchInitiated -> {
-        val targetLabel = if (result.fellBackToSystemChooser) {
-          "${result.targetClient.displayName} wasn't found; opening via system handler"
+        val resId = if (result.fellBackToSystemChooser) {
+          R.string.msg_opening_client_fallback
         } else {
-          "Opening ${result.targetClient.displayName}"
+          R.string.msg_opening_client
         }
-        "$targetLabel for ${result.destination.normalizedPhoneE164}. Review and send inside the app." to false
+        UiText.Resource(
+          resId,
+          result.targetClient.displayName,
+          result.destination.normalizedPhoneE164,
+        ) to false
       }
       is WhatsAppLaunchResult.InvalidPhoneNumber -> {
-        validationErrorMessage(result.validationResult) to true
+        validationErrorText(result.validationResult) to true
       }
       is WhatsAppLaunchResult.ApplicationUnavailable -> {
-        "No compatible app (WhatsApp, WhatsApp Business, or browser) was found to open this link." to true
+        UiText.Resource(R.string.msg_no_compatible_app) to true
       }
       is WhatsAppLaunchResult.InvalidDestination -> {
-        result.reason to true
+        UiText.Dynamic(result.reason) to true
       }
       is WhatsAppLaunchResult.LaunchFailed -> {
-        result.reason to true
+        UiText.Dynamic(result.reason) to true
       }
     }
-    formState.update { it.copy(feedbackMessage = msg, isFeedbackError = isError) }
+    effectsChannel.trySend(HomeUiEffect.ShowSnackbar(msg, isError))
   }
 
-  fun validationErrorMessage(result: PhoneNumberValidationResult): String = when (result) {
-    is PhoneNumberValidationResult.Empty -> "Enter a phone number to continue."
-    is PhoneNumberValidationResult.CountryRequired -> "Select a country or include a '+' international prefix."
+  fun validationErrorText(result: PhoneNumberValidationResult): UiText = when (result) {
+    is PhoneNumberValidationResult.Empty -> UiText.Resource(R.string.msg_validation_empty)
+    is PhoneNumberValidationResult.CountryRequired -> UiText.Resource(R.string.msg_validation_country_required)
     is PhoneNumberValidationResult.Invalid -> when (result.reason) {
-      PhoneValidationError.TOO_SHORT -> "Phone number is too short."
-      PhoneValidationError.TOO_LONG -> "Phone number is too long."
-      PhoneValidationError.INVALID_COUNTRY_CODE -> "Invalid country calling code."
-      PhoneValidationError.NOT_A_NUMBER -> "Input does not appear to be a phone number."
-      PhoneValidationError.INVALID_FORMAT -> "Phone number format is invalid for the selected country."
+      PhoneValidationError.TOO_SHORT -> UiText.Resource(R.string.msg_validation_too_short)
+      PhoneValidationError.TOO_LONG -> UiText.Resource(R.string.msg_validation_too_long)
+      PhoneValidationError.INVALID_COUNTRY_CODE -> UiText.Resource(R.string.msg_validation_invalid_country_code)
+      PhoneValidationError.NOT_A_NUMBER -> UiText.Resource(R.string.msg_validation_not_a_number)
+      PhoneValidationError.INVALID_FORMAT -> UiText.Resource(R.string.msg_validation_invalid_format)
     }
-    is PhoneNumberValidationResult.Valid -> "Valid E.164: ${result.normalizedE164}"
+    is PhoneNumberValidationResult.Valid -> UiText.Resource(R.string.msg_validation_valid_e164, result.normalizedE164)
   }
 }

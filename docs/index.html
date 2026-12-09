@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Directline — Start WhatsApp Chats Without Saving Contacts</title>
+  <meta name="description" content="Directline is a local-first, offline-first Android app to start WhatsApp and WhatsApp Business conversations without saving phone numbers to your Contacts." />
+  <style>
+    :root {
+      --primary: #00685D;
+      --primary-hover: #005047;
+      --on-primary: #FFFFFF;
+      --secondary: #006D2F;
+      --bg: #FAF8FF;
+      --surface: #FFFFFF;
+      --surface-low: #F2F3FF;
+      --surface-container: #EAEDFF;
+      --text: #131B2E;
+      --text-muted: #3D4946;
+      --border: #BDC9C5;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --primary: #72D8C8;
+        --primary-hover: #8FF4E3;
+        --on-primary: #003731;
+        --secondary: #3DE273;
+        --bg: #0F172A;
+        --surface: #131B2E;
+        --surface-low: #182238;
+        --surface-container: #1E2942;
+        --text: #EEF0FF;
+        --text-muted: #BEC6E0;
+        --border: #3F465C;
+      }
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 1.15rem;
+    }
+
+    .logo-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--primary);
+      color: var(--on-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .nav-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.92rem;
+      font-weight: 500;
+    }
+
+    .nav-links a:hover { color: var(--primary); }
+
+    .hero {
+      padding: 64px 0 48px;
+      text-align: center;
+    }
+
+    .pill {
+      display: inline-block;
+      background: var(--surface-container);
+      color: var(--primary);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: clamp(1.9rem, 4.5vw, 2.85rem);
+      line-height: 1.18;
+      margin-bottom: 16px;
+      letter-spacing: -0.02em;
+    }
+
+    .hero p {
+      max-width: 640px;
+      margin: 0 auto 28px;
+      color: var(--text-muted);
+      font-size: 1.05rem;
+    }
+
+    .cta-row {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 24px;
+      border-radius: 999px;
+      font-weight: 600;
+      text-decoration: none;
+      font-size: 0.95rem;
+      transition: opacity 0.15s ease;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .btn-secondary {
+      background: var(--surface-container);
+      color: var(--text);
+    }
+
+    .btn:hover { opacity: 0.9; }
+
+    section {
+      padding: 36px 0;
+    }
+
+    h2 {
+      font-size: 1.5rem;
+      margin-bottom: 16px;
+      letter-spacing: -0.01em;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+    }
+
+    .card h3 {
+      font-size: 1.05rem;
+      margin-bottom: 8px;
+      color: var(--primary);
+    }
+
+    .card p {
+      font-size: 0.93rem;
+      color: var(--text-muted);
+    }
+
+    .legal-block {
+      background: var(--surface-low);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+    }
+
+    .legal-block h3 {
+      font-size: 1.02rem;
+      margin-top: 16px;
+      margin-bottom: 6px;
+    }
+
+    .legal-block h3:first-of-type { margin-top: 0; }
+
+    .legal-block p {
+      color: var(--text-muted);
+      font-size: 0.94rem;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 0 40px;
+      margin-top: 32px;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      text-align: center;
+    }
+
+    footer a {
+      color: var(--primary);
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a class="brand" href="#">
+        <span class="logo-badge" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path fill-rule="evenodd" d="M12,3C6.75,3 2.5,6.95 2.5,11.84C2.5,13.78 3.17,15.57 4.31,17.02L3.08,21.2C2.99,21.5 3.28,21.77 3.57,21.67L8.02,20.12C9.24,20.48 10.59,20.69 12,20.69C17.25,20.69 21.5,16.74 21.5,11.84C21.5,6.95 17.25,3 12,3Z M7.25,10.89H13.97L12.22,9.24C11.85,8.88 11.85,8.29 12.22,7.93C12.58,7.56 13.17,7.56 13.53,7.93L16.97,11.18C17.34,11.55 17.34,12.13 16.97,12.5L13.53,15.75C13.17,16.12 12.58,16.12 12.22,15.75C11.85,15.39 11.85,14.8 12.22,14.44L13.97,12.79H7.25C6.73,12.79 6.3,12.36 6.3,11.84C6.3,11.32 6.73,10.89 7.25,10.89Z" />
+          </svg>
+        </span>
+        <span>Directline</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#privacy">Privacy Policy</a>
+        <a href="#terms">Terms</a>
+        <a href="#contact">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <span class="pill">Local-First Android Utility</span>
+      <h1>Start WhatsApp chats without saving contacts</h1>
+      <p>
+        Directline formats international phone numbers and reusable message templates into official
+        WhatsApp Click to Chat links (<code>https://wa.me</code>) — cleanly, privately, and offline-first.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/juanmmena/directline">View on GitHub</a>
+        <a class="btn btn-secondary" href="#privacy">Privacy Policy</a>
+      </div>
+    </section>
+
+    <section id="features">
+      <h2>Key Features</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>WhatsApp &amp; WA Business</h3>
+          <p>Switch seamlessly between WhatsApp and WhatsApp Business using official Click to Chat links.</p>
+        </div>
+        <div class="card">
+          <h3>International Validation</h3>
+          <p>Automatic country detection and E.164 normalization powered by Google <code>libphonenumber</code>.</p>
+        </div>
+        <div class="card">
+          <h3>Reusable Templates</h3>
+          <p>Create message templates with dynamic placeholders like <code>{{name}}</code> or <code>{{product}}</code> in English, Spanish, and Portuguese.</p>
+        </div>
+        <div class="card">
+          <h3>App Lock &amp; Privacy</h3>
+          <p>Protect access with Android biometrics, PIN, pattern, or password. Zero Contacts or SMS permissions.</p>
+        </div>
+        <div class="card">
+          <h3>Home Screen Widget</h3>
+          <p>Launch a new direct chat or paste a copied phone number straight from your home screen.</p>
+        </div>
+        <div class="card">
+          <h3>Local History</h3>
+          <p>Review and reopen recent launch attempts stored exclusively on your device with one-tap deletion.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="privacy">
+      <h2>Privacy Policy</h2>
+      <div class="legal-block">
+        <h3>Local-First Data Storage</h3>
+        <p>
+          Directline requires no account or sign-in and operates without a backend server.
+          Your message templates, launch history snapshots, and preferences are stored locally on your device.
+        </p>
+
+        <h3>Permissions &amp; Device Access</h3>
+        <p>
+          Directline does not request access to your Android Contacts, SMS, call logs, or WhatsApp conversations.
+          Android cloud auto-backup is disabled so local phone numbers and message drafts are not uploaded to cloud backups.
+        </p>
+
+        <h3>Advertising (Google AdMob)</h3>
+        <p>
+          Directline uses Google Mobile Ads (AdMob) to display banner and frequency-capped interstitial ads, which require
+          <code>INTERNET</code> and <code>ACCESS_NETWORK_STATE</code> permissions. Google AdMob may collect device and ad
+          interaction signals in accordance with Google's Privacy Policy. Core WhatsApp launch features never block when offline.
+        </p>
+
+        <h3>Your Data Controls</h3>
+        <p>
+          You can delete individual templates or history entries at any time, or permanently erase all locally stored data via
+          <strong>Settings → Delete All Local Data</strong>.
+        </p>
+      </div>
+    </section>
+
+    <section id="terms">
+      <h2>Terms of Use</h2>
+      <div class="legal-block">
+        <h3>Explicit User Action</h3>
+        <p>
+          Directline never sends messages automatically. You are responsible for reviewing every phone number and message draft
+          inside WhatsApp before sending, and for complying with applicable laws and WhatsApp's Terms of Service.
+        </p>
+
+        <h3>Independence Notice</h3>
+        <p>
+          Directline is an independent application and is not affiliated with, endorsed by, or sponsored by WhatsApp LLC or Meta Platforms, Inc.
+        </p>
+      </div>
+    </section>
+
+    <section id="contact">
+      <h2>Contact &amp; Support</h2>
+      <div class="card">
+        <p>
+          Have feedback, suggestions, or a support question? Reach out anytime at
+          <a href="mailto:juanmamena2005@gmail.com">juanmamena2005@gmail.com</a>.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <p>Directline &middot; <a href="https://github.com/juanmmena/directline">GitHub Repository</a> &middot; <a href="mailto:juanmamena2005@gmail.com">juanmamena2005@gmail.com</a></p>
+    </div>
+  </footer>
+</body>
+</html>

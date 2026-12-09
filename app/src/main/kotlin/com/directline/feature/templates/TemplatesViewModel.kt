@@ -2,16 +2,21 @@ package com.directline.feature.templates
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.directline.R
 import com.directline.core.template.TemplateProcessResult
 import com.directline.core.template.TemplateProcessor
+import com.directline.core.ui.UiText
 import com.directline.domain.model.MessageTemplate
 import com.directline.domain.model.TemplateCategory
 import com.directline.domain.repository.TemplateRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -24,13 +29,23 @@ data class TemplatesUiState(
   val categories: List<TemplateCategory> = emptyList(),
   val searchQuery: String = "",
   val selectedCategoryId: String? = null,
-  val feedbackMessage: String? = null,
 )
+
+sealed interface TemplatesUiAction {
+  data class SearchQueryChanged(val query: String) : TemplatesUiAction
+  data class SelectCategory(val categoryId: String?) : TemplatesUiAction
+  data class DuplicateTemplate(val templateId: String) : TemplatesUiAction
+  data class DeleteTemplate(val templateId: String) : TemplatesUiAction
+  data object RestoreDefaultTemplates : TemplatesUiAction
+}
+
+sealed interface TemplatesUiEffect {
+  data class ShowSnackbar(val message: UiText) : TemplatesUiEffect
+}
 
 private data class TemplateFilterState(
   val searchQuery: String = "",
   val selectedCategoryId: String? = null,
-  val feedbackMessage: String? = null,
 )
 
 @HiltViewModel
@@ -40,6 +55,8 @@ class TemplatesViewModel @Inject constructor(
 ) : ViewModel() {
 
   private val filterState = MutableStateFlow(TemplateFilterState())
+  private val effectsChannel = Channel<TemplatesUiEffect>(Channel.BUFFERED)
+  val effects: Flow<TemplatesUiEffect> = effectsChannel.receiveAsFlow()
 
   val uiState: StateFlow<TemplatesUiState> = combine(
     templateRepository.observeTemplates(),
@@ -67,7 +84,6 @@ class TemplatesViewModel @Inject constructor(
       categories = categories,
       searchQuery = filter.searchQuery,
       selectedCategoryId = filter.selectedCategoryId,
-      feedbackMessage = filter.feedbackMessage,
     )
   }.stateIn(
     scope = viewModelScope,
@@ -81,18 +97,16 @@ class TemplatesViewModel @Inject constructor(
     }
   }
 
-  fun onSearchQueryChanged(query: String) {
-    filterState.update { it.copy(searchQuery = query) }
-  }
-
-  fun onSelectCategory(categoryId: String?) {
-    filterState.update {
-      it.copy(selectedCategoryId = if (it.selectedCategoryId == categoryId) null else categoryId)
+  fun onAction(action: TemplatesUiAction) {
+    when (action) {
+      is TemplatesUiAction.SearchQueryChanged -> filterState.update { it.copy(searchQuery = action.query) }
+      is TemplatesUiAction.SelectCategory -> filterState.update {
+        it.copy(selectedCategoryId = if (it.selectedCategoryId == action.categoryId) null else action.categoryId)
+      }
+      is TemplatesUiAction.DuplicateTemplate -> duplicateTemplate(action.templateId)
+      is TemplatesUiAction.DeleteTemplate -> deleteTemplate(action.templateId)
+      TemplatesUiAction.RestoreDefaultTemplates -> restoreDefaultTemplates()
     }
-  }
-
-  fun dismissFeedback() {
-    filterState.update { it.copy(feedbackMessage = null) }
   }
 
   fun saveTemplate(
@@ -101,14 +115,14 @@ class TemplatesViewModel @Inject constructor(
     content: String,
     categoryName: String?,
     onSuccess: () -> Unit,
-    onError: (String) -> Unit,
+    onError: (UiText) -> Unit,
   ) {
     if (title.trim().isEmpty()) {
-      onError("Template title is required.")
+      onError(UiText.Resource(R.string.msg_template_title_required))
       return
     }
     if (content.trim().isEmpty()) {
-      onError("Template content is required.")
+      onError(UiText.Resource(R.string.msg_template_content_required))
       return
     }
 
@@ -119,31 +133,39 @@ class TemplatesViewModel @Inject constructor(
         content = content,
         categoryName = categoryName,
       )
-      filterState.update {
-        it.copy(feedbackMessage = if (id == null) "Template created." else "Template updated.")
-      }
+      effectsChannel.trySend(
+        TemplatesUiEffect.ShowSnackbar(
+          UiText.Resource(if (id == null) R.string.msg_template_created else R.string.msg_template_updated),
+        ),
+      )
       onSuccess()
     }
   }
 
-  fun duplicateTemplate(templateId: String) {
+  private fun duplicateTemplate(templateId: String) {
     viewModelScope.launch {
       templateRepository.duplicateTemplate(templateId)
-      filterState.update { it.copy(feedbackMessage = "Template duplicated.") }
+      effectsChannel.trySend(
+        TemplatesUiEffect.ShowSnackbar(UiText.Resource(R.string.msg_template_duplicated)),
+      )
     }
   }
 
-  fun deleteTemplate(templateId: String) {
+  private fun deleteTemplate(templateId: String) {
     viewModelScope.launch {
       templateRepository.deleteTemplate(templateId)
-      filterState.update { it.copy(feedbackMessage = "Template deleted.") }
+      effectsChannel.trySend(
+        TemplatesUiEffect.ShowSnackbar(UiText.Resource(R.string.msg_template_deleted)),
+      )
     }
   }
 
-  fun restoreDefaultTemplates() {
+  private fun restoreDefaultTemplates() {
     viewModelScope.launch {
       templateRepository.restoreDefaultTemplates()
-      filterState.update { it.copy(feedbackMessage = "Default templates added.") }
+      effectsChannel.trySend(
+        TemplatesUiEffect.ShowSnackbar(UiText.Resource(R.string.msg_default_templates_added)),
+      )
     }
   }
 

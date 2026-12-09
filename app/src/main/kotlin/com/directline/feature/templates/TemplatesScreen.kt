@@ -68,7 +68,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -86,6 +86,8 @@ import com.directline.core.designsystem.EmptyStateCard
 import com.directline.core.designsystem.ReadableWidthContainer
 import com.directline.core.template.TemplateProcessResult
 import com.directline.core.template.TemplateVariable
+import com.directline.core.ui.PlatformActions
+import com.directline.core.ui.resolve
 import com.directline.domain.model.MessageTemplate
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -96,7 +98,7 @@ fun TemplatesScreen(
   viewModel: TemplatesViewModel = hiltViewModel(),
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
-  val clipboardManager = LocalClipboardManager.current
+  val context = LocalContext.current
 
   var editingTemplateId by rememberSaveable { mutableStateOf<String?>(null) }
   var showEditorSheet by rememberSaveable { mutableStateOf(false) }
@@ -113,10 +115,11 @@ fun TemplatesScreen(
     pendingDeleteTemplateId?.let { id -> state.templates.firstOrNull { it.id == id } }
   }
 
-  LaunchedEffect(state.feedbackMessage) {
-    state.feedbackMessage?.let { msg ->
-      onShowSnackbar(msg)
-      viewModel.dismissFeedback()
+  LaunchedEffect(viewModel) {
+    viewModel.effects.collect { effect ->
+      when (effect) {
+        is TemplatesUiEffect.ShowSnackbar -> onShowSnackbar(effect.message.resolve(context))
+      }
     }
   }
 
@@ -156,12 +159,12 @@ fun TemplatesScreen(
         item(key = "search_templates") {
           OutlinedTextField(
             value = state.searchQuery,
-            onValueChange = viewModel::onSearchQueryChanged,
+            onValueChange = { viewModel.onAction(TemplatesUiAction.SearchQueryChanged(it)) },
             placeholder = { Text(stringResource(R.string.templates_search_placeholder)) },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
             trailingIcon = {
               if (state.searchQuery.isNotEmpty()) {
-                IconButton(onClick = { viewModel.onSearchQueryChanged("") }) {
+                IconButton(onClick = { viewModel.onAction(TemplatesUiAction.SearchQueryChanged("")) }) {
                   Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.action_clear))
                 }
               }
@@ -193,7 +196,7 @@ fun TemplatesScreen(
               )
               if (state.allTemplatesCount == 0) {
                 OutlinedButton(
-                  onClick = viewModel::restoreDefaultTemplates,
+                  onClick = { viewModel.onAction(TemplatesUiAction.RestoreDefaultTemplates) },
                   shape = RoundedCornerShape(999.dp),
                   modifier = Modifier.heightIn(min = 48.dp),
                 ) {
@@ -207,11 +210,12 @@ fun TemplatesScreen(
             val vars = remember(template.id, template.content) {
               viewModel.extractVariables(template.content)
             }
+            val copiedLabel = stringResource(R.string.action_copy)
             SimpleTemplateCard(
               template = template,
               onCopy = {
-                clipboardManager.setText(AnnotatedString(template.content))
-                onShowSnackbar("Copied.")
+                PlatformActions.copyToClipboard(context, template.title, template.content)
+                onShowSnackbar(copiedLabel)
               },
               onEdit = {
                 editingTemplateId = template.id
@@ -224,7 +228,7 @@ fun TemplatesScreen(
                   templateToFillId = template.id
                 }
               },
-              onDuplicate = { viewModel.duplicateTemplate(template.id) },
+              onDuplicate = { viewModel.onAction(TemplatesUiAction.DuplicateTemplate(template.id)) },
               onDelete = { pendingDeleteTemplateId = template.id },
             )
           }
@@ -244,7 +248,7 @@ fun TemplatesScreen(
           content = content,
           categoryName = null,
           onSuccess = { showEditorSheet = false },
-          onError = onError,
+          onError = { uiText -> onError(uiText.resolve(context)) },
         )
       },
     )
@@ -355,7 +359,7 @@ fun TemplatesScreen(
       confirmButton = {
         Button(
           onClick = {
-            viewModel.deleteTemplate(template.id)
+            viewModel.onAction(TemplatesUiAction.DeleteTemplate(template.id))
             pendingDeleteTemplateId = null
           },
           colors = ButtonDefaults.buttonColors(

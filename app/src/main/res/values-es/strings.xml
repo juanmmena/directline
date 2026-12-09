@@ -166,4 +166,35 @@
     <string name="widget_subtitle">Chat rápido de WhatsApp</string>
     <string name="widget_action_new_chat">Nuevo chat</string>
     <string name="widget_action_paste">Pegar número</string>
+
+    <!-- Feedback & Validation Messages -->
+    <string name="msg_shared_number_loaded">Número compartido cargado para revisión. Verifica el número y el país antes de abrir WhatsApp.</string>
+    <string name="msg_shared_number_not_found">No se encontró un número de teléfono válido en el contenido compartido.</string>
+    <string name="msg_template_applied">Plantilla aplicada al mensaje.</string>
+    <string name="msg_opening_client">Abriendo %1$s para %2$s. Revisa y envía dentro de la app.</string>
+    <string name="msg_opening_client_fallback">No se encontró %1$s; abriendo con el navegador del sistema para %2$s. Revisa y envía dentro de la app.</string>
+    <string name="msg_no_compatible_app">No se encontró ninguna app compatible (WhatsApp, WhatsApp Business o navegador) para abrir este enlace.</string>
+    <string name="msg_link_copied">Enlace de WhatsApp copiado al portapapeles.</string>
+    <string name="msg_enter_valid_phone_first">Ingresa primero un número de teléfono válido.</string>
+    <string name="msg_validation_empty">Ingresa un número de teléfono para continuar.</string>
+    <string name="msg_validation_country_required">Selecciona un país o incluye un prefijo internacional \'+\'.</string>
+    <string name="msg_validation_too_short">El número de teléfono es demasiado corto.</string>
+    <string name="msg_validation_too_long">El número de teléfono es demasiado largo.</string>
+    <string name="msg_validation_invalid_country_code">Código de país no válido.</string>
+    <string name="msg_validation_not_a_number">El texto ingresado no parece un número de teléfono.</string>
+    <string name="msg_validation_invalid_format">El formato del número no es válido para el país seleccionado.</string>
+    <string name="msg_validation_valid_e164">E.164 válido: %1$s</string>
+    <string name="msg_template_title_required">El título de la plantilla es obligatorio.</string>
+    <string name="msg_template_content_required">El contenido de la plantilla es obligatorio.</string>
+    <string name="msg_template_created">Plantilla creada.</string>
+    <string name="msg_template_updated">Plantilla actualizada.</string>
+    <string name="msg_template_duplicated">Plantilla duplicada.</string>
+    <string name="msg_template_deleted">Plantilla eliminada.</string>
+    <string name="msg_default_templates_added">Plantillas predeterminadas agregadas.</string>
+    <string name="msg_history_reopening">Reabriendo %1$s para %2$s.</string>
+    <string name="msg_history_invalid_snapshot">El número guardado no es válido.</string>
+    <string name="msg_history_cleared">Historial eliminado.</string>
+    <string name="msg_default_client_set">App predeterminada cambiada a %1$s.</string>
+    <string name="msg_default_message_updated">Mensaje predeterminado actualizado.</string>
+    <string name="msg_all_data_deleted">Todos los datos locales fueron eliminados.</string>
 </resources>
