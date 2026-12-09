@@ -1,12 +1,5 @@
 package com.directline.feature.settings
 
-import android.content.ActivityNotFoundException
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,20 +19,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.Tune
@@ -54,16 +42,12 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -88,23 +72,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.directline.BuildConfig
 import com.directline.R
 import com.directline.core.designsystem.CountryPickerBottomSheet
-import com.directline.core.designsystem.DirectlineLogoMark
 import com.directline.core.designsystem.DirectlineSpacing
 import com.directline.core.designsystem.DirectlineTopBar
 import com.directline.core.designsystem.ReadableWidthContainer
-import com.directline.core.security.AppLockAuthenticator
-import com.directline.core.security.findFragmentActivity
+import com.directline.core.ui.resolve
 import com.directline.domain.model.AppLanguage
 import com.directline.domain.model.ThemeMode
 import com.directline.domain.model.WhatsAppClient
-
-private const val SUPPORT_EMAIL = "juanmamena2005@gmail.com"
-
-private enum class LegalSheet {
-  ABOUT,
-  PRIVACY,
-  TERMS,
-}
+import com.directline.feature.settings.components.LegalInfoBottomSheet
+import com.directline.feature.settings.components.LegalSheet
+import com.directline.feature.settings.components.SettingsFeedbackCard
+import com.directline.feature.settings.components.SettingsSecurityCard
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -124,10 +102,11 @@ fun SettingsScreen(
     defaultMessageDraft = state.preferences.defaultMessagePrefix
   }
 
-  LaunchedEffect(state.feedbackMessage) {
-    state.feedbackMessage?.let { msg ->
-      onShowSnackbar(msg)
-      viewModel.dismissFeedback()
+  LaunchedEffect(viewModel) {
+    viewModel.effects.collect { effect ->
+      when (effect) {
+        is SettingsUiEffect.ShowSnackbar -> onShowSnackbar(effect.message.resolve(context))
+      }
     }
   }
 
@@ -179,7 +158,7 @@ fun SettingsScreen(
                   ThemeMode.entries.forEach { mode ->
                     FilterChip(
                       selected = state.preferences.themeMode == mode,
-                      onClick = { viewModel.setThemeMode(mode) },
+                      onClick = { viewModel.onAction(SettingsUiAction.SetThemeMode(mode)) },
                       colors = chipColors,
                       label = {
                         Text(
@@ -228,7 +207,7 @@ fun SettingsScreen(
                   AppLanguage.entries.forEach { language ->
                     FilterChip(
                       selected = state.preferences.appLanguage == language,
-                      onClick = { viewModel.setAppLanguage(language) },
+                      onClick = { viewModel.onAction(SettingsUiAction.SetAppLanguage(language)) },
                       colors = chipColors,
                       label = {
                         Text(
@@ -310,7 +289,7 @@ fun SettingsScreen(
                           .selectable(
                             selected = selected,
                             role = Role.RadioButton,
-                            onClick = { viewModel.setDefaultClient(client) },
+                            onClick = { viewModel.onAction(SettingsUiAction.SetDefaultClient(client)) },
                           ),
                         shape = RoundedCornerShape(10.dp),
                         color = if (selected) {
@@ -425,7 +404,7 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth(),
               )
               Button(
-                onClick = { viewModel.setDefaultMessagePrefix(defaultMessageDraft) },
+                onClick = { viewModel.onAction(SettingsUiAction.SetDefaultMessagePrefix(defaultMessageDraft)) },
                 shape = RoundedCornerShape(999.dp),
                 modifier = Modifier.heightIn(min = 48.dp),
               ) {
@@ -437,99 +416,13 @@ fun SettingsScreen(
 
         // 3. Security (App Lock) Card
         item(key = "security_card") {
-          val lockPromptTitle = stringResource(R.string.app_lock_prompt_title)
-          val enableSubtitle = stringResource(R.string.app_lock_verify_enable_subtitle)
-          val disableSubtitle = stringResource(R.string.app_lock_verify_disable_subtitle)
-          val lockEnabledMessage = stringResource(R.string.settings_app_lock_enabled)
-          val lockDisabledMessage = stringResource(R.string.settings_app_lock_disabled)
-          val lockUnavailableMessage = stringResource(R.string.settings_app_lock_unavailable)
-
-          Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(
-              containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-          ) {
-            Column(
-              modifier = Modifier
-                .fillMaxWidth()
-                .padding(DirectlineSpacing.md),
-              verticalArrangement = Arrangement.spacedBy(DirectlineSpacing.sm),
-            ) {
-              Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-              ) {
-                Icon(
-                  imageVector = Icons.Default.Lock,
-                  contentDescription = null,
-                  tint = MaterialTheme.colorScheme.primary,
-                  modifier = Modifier.size(20.dp),
-                )
-                Text(
-                  text = stringResource(R.string.settings_security),
-                  style = MaterialTheme.typography.titleMedium,
-                  modifier = Modifier.semantics { heading() },
-                )
-              }
-              Row(
-                modifier = Modifier
-                  .fillMaxWidth()
-                  .heightIn(min = 56.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-              ) {
-                Column(modifier = Modifier.weight(1f)) {
-                  Text(
-                    text = stringResource(R.string.settings_app_lock_title),
-                    style = MaterialTheme.typography.bodyLarge,
-                  )
-                  Text(
-                    text = stringResource(R.string.settings_app_lock_subtitle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                  )
-                }
-                Spacer(modifier = Modifier.width(DirectlineSpacing.sm))
-                Switch(
-                  checked = state.preferences.appLockEnabled,
-                  onCheckedChange = { targetEnabled ->
-                    val activity = context.findFragmentActivity()
-                    if (activity == null || !AppLockAuthenticator.canAuthenticate(activity)) {
-                      viewModel.showFeedback(lockUnavailableMessage, isError = true)
-                      return@Switch
-                    }
-                    AppLockAuthenticator.authenticate(
-                      activity = activity,
-                      title = lockPromptTitle,
-                      subtitle = if (targetEnabled) enableSubtitle else disableSubtitle,
-                      onSuccess = {
-                        viewModel.setAppLockEnabled(
-                          enabled = targetEnabled,
-                          feedbackMessage = if (targetEnabled) {
-                            lockEnabledMessage
-                          } else {
-                            lockDisabledMessage
-                          },
-                        )
-                      },
-                      onError = { errorMsg ->
-                        if (!errorMsg.isNullOrBlank()) {
-                          viewModel.showFeedback(errorMsg, isError = true)
-                        }
-                      },
-                    )
-                  },
-                  colors = SwitchDefaults.colors(
-                    checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-                    checkedTrackColor = MaterialTheme.colorScheme.primary,
-                  ),
-                )
-              }
-            }
-          }
+          SettingsSecurityCard(
+            appLockEnabled = state.preferences.appLockEnabled,
+            onSetAppLockEnabled = { viewModel.onAction(SettingsUiAction.SetAppLockEnabled(it)) },
+            onShowFeedback = { msg, isErr ->
+              viewModel.onAction(SettingsUiAction.ShowFeedback(msg, isErr))
+            },
+          )
         }
 
         // 4. Local Data Card
@@ -580,53 +473,9 @@ fun SettingsScreen(
 
         // 5. Feedback & Suggestions Card
         item(key = "feedback_card") {
-          val feedbackSubject = stringResource(
-            R.string.settings_feedback_email_subject,
-            BuildConfig.VERSION_NAME,
+          SettingsFeedbackCard(
+            onShowFeedback = { msg -> viewModel.onAction(SettingsUiAction.ShowFeedback(msg)) },
           )
-          val feedbackBody = stringResource(R.string.settings_feedback_email_body)
-          val noEmailAppMessage = stringResource(R.string.settings_feedback_no_email_app)
-
-          Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(
-              containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-          ) {
-            Column(
-              modifier = Modifier
-                .fillMaxWidth()
-                .padding(DirectlineSpacing.md),
-              verticalArrangement = Arrangement.spacedBy(DirectlineSpacing.xs),
-            ) {
-              Text(
-                text = stringResource(R.string.settings_feedback_section),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.semantics { heading() },
-              )
-              Spacer(modifier = Modifier.height(DirectlineSpacing.xs))
-              SettingsNavigationRow(
-                icon = Icons.Default.Email,
-                title = stringResource(R.string.settings_feedback_title),
-                subtitle = stringResource(R.string.settings_feedback_subtitle),
-                onClick = {
-                  val mailtoUri = Uri.parse(
-                    "mailto:$SUPPORT_EMAIL?subject=${Uri.encode(feedbackSubject)}&body=${Uri.encode(feedbackBody)}",
-                  )
-                  val emailIntent = Intent(Intent.ACTION_SENDTO, mailtoUri)
-                  try {
-                    context.startActivity(emailIntent)
-                  } catch (_: ActivityNotFoundException) {
-                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                    clipboard?.setPrimaryClip(ClipData.newPlainText("Directline Email", SUPPORT_EMAIL))
-                    viewModel.showFeedback(noEmailAppMessage)
-                  }
-                },
-              )
-            }
-          }
         }
 
         // 6. About & Legal Card
@@ -687,7 +536,7 @@ fun SettingsScreen(
       countries = state.countries,
       selectedIso = state.defaultCountry?.isoCode,
       allowClear = true,
-      onSelect = viewModel::setDefaultCountry,
+      onSelect = { viewModel.onAction(SettingsUiAction.SetDefaultCountry(it)) },
       onDismiss = { showCountryPicker = false },
     )
   }
@@ -696,13 +545,11 @@ fun SettingsScreen(
     AlertDialog(
       onDismissRequest = { showDeleteAllConfirm = false },
       title = { Text(stringResource(R.string.settings_delete_all_title)) },
-      text = {
-        Text(stringResource(R.string.settings_delete_all_body))
-      },
+      text = { Text(stringResource(R.string.settings_delete_all_body)) },
       confirmButton = {
         Button(
           onClick = {
-            viewModel.deleteAllLocalData()
+            viewModel.onAction(SettingsUiAction.DeleteAllLocalData)
             showDeleteAllConfirm = false
           },
           colors = ButtonDefaults.buttonColors(
@@ -730,7 +577,7 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun SettingsNavigationRow(
+internal fun SettingsNavigationRow(
   icon: ImageVector,
   title: String,
   subtitle: String,
@@ -766,152 +613,6 @@ private fun SettingsNavigationRow(
       imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
       contentDescription = null,
       tint = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-  }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun LegalInfoBottomSheet(
-  sheet: LegalSheet,
-  onDismiss: () -> Unit,
-) {
-  val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-  ModalBottomSheet(
-    onDismissRequest = onDismiss,
-    sheetState = sheetState,
-  ) {
-    Column(
-      modifier = Modifier
-        .fillMaxWidth()
-        .verticalScroll(rememberScrollState())
-        .padding(horizontal = DirectlineSpacing.md)
-        .padding(bottom = DirectlineSpacing.lg),
-      verticalArrangement = Arrangement.spacedBy(DirectlineSpacing.md),
-    ) {
-      when (sheet) {
-        LegalSheet.ABOUT -> {
-          Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-          ) {
-            DirectlineLogoMark(size = 44.dp)
-            Column {
-              Text(
-                text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.semantics { heading() },
-              )
-              Text(
-                text = stringResource(
-                  R.string.settings_version_format,
-                  BuildConfig.VERSION_NAME,
-                  BuildConfig.VERSION_CODE,
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-              )
-            }
-          }
-          LegalSection(
-            title = stringResource(R.string.legal_about_what_title),
-            body = stringResource(R.string.legal_about_what_body),
-          )
-          LegalSection(
-            title = stringResource(R.string.legal_about_features_title),
-            body = stringResource(R.string.legal_about_features_body),
-          )
-          LegalSection(
-            title = stringResource(R.string.legal_about_independence_title),
-            body = stringResource(R.string.legal_about_independence_body),
-          )
-          LegalSection(
-            title = stringResource(R.string.legal_about_contact_title),
-            body = stringResource(R.string.legal_about_contact_body),
-          )
-        }
-
-        LegalSheet.PRIVACY -> {
-          Text(
-            text = stringResource(R.string.settings_privacy_title),
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.semantics { heading() },
-          )
-          LegalSection(
-            title = stringResource(R.string.legal_privacy_storage_title),
-            body = stringResource(R.string.legal_privacy_storage_body),
-          )
-          LegalSection(
-            title = stringResource(R.string.legal_privacy_permissions_title),
-            body = stringResource(R.string.legal_privacy_permissions_body),
-          )
-          LegalSection(
-            title = stringResource(R.string.legal_privacy_ads_title),
-            body = stringResource(R.string.legal_privacy_ads_body),
-          )
-          LegalSection(
-            title = stringResource(R.string.legal_privacy_controls_title),
-            body = stringResource(R.string.legal_privacy_controls_body),
-          )
-        }
-
-        LegalSheet.TERMS -> {
-          Text(
-            text = stringResource(R.string.settings_terms_title),
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.semantics { heading() },
-          )
-          LegalSection(
-            title = stringResource(R.string.legal_terms_use_title),
-            body = stringResource(R.string.legal_terms_use_body),
-          )
-          LegalSection(
-            title = stringResource(R.string.legal_terms_action_title),
-            body = stringResource(R.string.legal_terms_action_body),
-          )
-          LegalSection(
-            title = stringResource(R.string.legal_terms_guarantee_title),
-            body = stringResource(R.string.legal_terms_guarantee_body),
-          )
-          LegalSection(
-            title = stringResource(R.string.legal_terms_liability_title),
-            body = stringResource(R.string.legal_terms_liability_body),
-          )
-        }
-      }
-
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.End,
-      ) {
-        Button(
-          onClick = onDismiss,
-          shape = RoundedCornerShape(999.dp),
-          modifier = Modifier.heightIn(min = 48.dp),
-        ) {
-          Text(stringResource(R.string.action_close))
-        }
-      }
-    }
-  }
-}
-
-@Composable
-private fun LegalSection(
-  title: String,
-  body: String,
-) {
-  Column(verticalArrangement = Arrangement.spacedBy(DirectlineSpacing.xs)) {
-    Text(
-      text = title,
-      style = MaterialTheme.typography.titleSmall,
-      modifier = Modifier.semantics { heading() },
-    )
-    Text(
-      text = body,
-      style = MaterialTheme.typography.bodyMedium,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
   }
 }

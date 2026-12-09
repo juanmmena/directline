@@ -55,7 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -72,6 +72,8 @@ import com.directline.core.designsystem.DirectlineSpacing
 import com.directline.core.designsystem.DirectlineTopBar
 import com.directline.core.designsystem.EmptyStateCard
 import com.directline.core.designsystem.ReadableWidthContainer
+import com.directline.core.ui.PlatformActions
+import com.directline.core.ui.resolve
 import com.directline.domain.model.InteractionHistory
 import java.text.DateFormat
 import java.util.Calendar
@@ -85,7 +87,7 @@ fun HistoryScreen(
   viewModel: HistoryViewModel = hiltViewModel(),
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
-  val clipboardManager = LocalClipboardManager.current
+  val context = LocalContext.current
 
   var showClearConfirm by rememberSaveable { mutableStateOf(false) }
   var pendingDeleteItemId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -99,10 +101,11 @@ fun HistoryScreen(
     groupHistoryByDay(state.items, todayLabel, yesterdayLabel)
   }
 
-  LaunchedEffect(state.feedbackMessage) {
-    state.feedbackMessage?.let { msg ->
-      onShowSnackbar(msg)
-      viewModel.dismissFeedback()
+  LaunchedEffect(viewModel) {
+    viewModel.effects.collect { effect ->
+      when (effect) {
+        is HistoryUiEffect.ShowSnackbar -> onShowSnackbar(effect.message.resolve(context))
+      }
     }
   }
 
@@ -161,12 +164,12 @@ fun HistoryScreen(
           item(key = "history_search") {
             OutlinedTextField(
               value = state.searchQuery,
-              onValueChange = viewModel::onSearchQueryChanged,
+              onValueChange = { viewModel.onAction(HistoryUiAction.SearchQueryChanged(it)) },
               placeholder = { Text(stringResource(R.string.history_search_placeholder)) },
               leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
               trailingIcon = {
                 if (state.searchQuery.isNotEmpty()) {
-                  IconButton(onClick = { viewModel.onSearchQueryChanged("") }) {
+                  IconButton(onClick = { viewModel.onAction(HistoryUiAction.SearchQueryChanged("")) }) {
                     Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.action_clear))
                   }
                 }
@@ -246,19 +249,20 @@ fun HistoryScreen(
               val flag = remember(item.phoneNumberSnapshot) {
                 viewModel.flagForPhone(item.phoneNumberSnapshot)
               }
+              val linkCopiedText = stringResource(R.string.msg_link_copied)
               HistoryEntryCard(
                 item = item,
                 flagEmoji = flag,
                 onCopyLink = {
                   val url = viewModel.buildDestinationUrl(item)
                   if (url != null) {
-                    clipboardManager.setText(AnnotatedString(url))
-                    onShowSnackbar("WhatsApp link copied to clipboard.")
+                    PlatformActions.copyToClipboard(context, "WhatsApp Link", url)
+                    onShowSnackbar(linkCopiedText)
                   }
                 },
                 onDelete = { pendingDeleteItemId = item.id },
                 onQuickReopen = {
-                  onBeforeWhatsAppLaunch { viewModel.reopenDestination(item) }
+                  onBeforeWhatsAppLaunch { viewModel.onAction(HistoryUiAction.ReopenDestination(item)) }
                 },
               )
             }
@@ -276,7 +280,7 @@ fun HistoryScreen(
       confirmButton = {
         Button(
           onClick = {
-            viewModel.clearHistory()
+            viewModel.onAction(HistoryUiAction.ClearHistory)
             showClearConfirm = false
           },
           colors = ButtonDefaults.buttonColors(
@@ -303,7 +307,7 @@ fun HistoryScreen(
       confirmButton = {
         Button(
           onClick = {
-            viewModel.deleteItem(item.id)
+            viewModel.onAction(HistoryUiAction.DeleteItem(item.id))
             pendingDeleteItemId = null
           },
           colors = ButtonDefaults.buttonColors(

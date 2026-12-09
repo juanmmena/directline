@@ -166,4 +166,35 @@
     <string name="widget_subtitle">Quick WhatsApp Chat</string>
     <string name="widget_action_new_chat">New Chat</string>
     <string name="widget_action_paste">Paste Number</string>
+
+    <!-- Feedback & Validation Messages -->
+    <string name="msg_shared_number_loaded">Shared number loaded for review. Verify the number and country before opening WhatsApp.</string>
+    <string name="msg_shared_number_not_found">No valid phone number was found in the shared content.</string>
+    <string name="msg_template_applied">Template applied to message.</string>
+    <string name="msg_opening_client">Opening %1$s for %2$s. Review and send inside the app.</string>
+    <string name="msg_opening_client_fallback">%1$s wasn\'t found; opening via system handler for %2$s. Review and send inside the app.</string>
+    <string name="msg_no_compatible_app">No compatible app (WhatsApp, WhatsApp Business, or browser) was found to open this link.</string>
+    <string name="msg_link_copied">WhatsApp link copied to clipboard.</string>
+    <string name="msg_enter_valid_phone_first">Enter a valid phone number first.</string>
+    <string name="msg_validation_empty">Enter a phone number to continue.</string>
+    <string name="msg_validation_country_required">Select a country or include a \'+\' international prefix.</string>
+    <string name="msg_validation_too_short">Phone number is too short.</string>
+    <string name="msg_validation_too_long">Phone number is too long.</string>
+    <string name="msg_validation_invalid_country_code">Invalid country calling code.</string>
+    <string name="msg_validation_not_a_number">Input does not appear to be a phone number.</string>
+    <string name="msg_validation_invalid_format">Phone number format is invalid for the selected country.</string>
+    <string name="msg_validation_valid_e164">Valid E.164: %1$s</string>
+    <string name="msg_template_title_required">Template title is required.</string>
+    <string name="msg_template_content_required">Template content is required.</string>
+    <string name="msg_template_created">Template created.</string>
+    <string name="msg_template_updated">Template updated.</string>
+    <string name="msg_template_duplicated">Template duplicated.</string>
+    <string name="msg_template_deleted">Template deleted.</string>
+    <string name="msg_default_templates_added">Default templates added.</string>
+    <string name="msg_history_reopening">Reopening %1$s for %2$s.</string>
+    <string name="msg_history_invalid_snapshot">Phone number snapshot is invalid.</string>
+    <string name="msg_history_cleared">Interaction history cleared.</string>
+    <string name="msg_default_client_set">Default client set to %1$s.</string>
+    <string name="msg_default_message_updated">Default message updated.</string>
+    <string name="msg_all_data_deleted">All local data has been deleted.</string>
 </resources>

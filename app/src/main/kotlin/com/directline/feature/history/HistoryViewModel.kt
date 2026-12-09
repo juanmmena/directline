@@ -2,6 +2,8 @@ package com.directline.feature.history
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.directline.R
+import com.directline.core.ui.UiText
 import com.directline.core.whatsapp.CountryCodeProvider
 import com.directline.core.whatsapp.DestinationValidationResult
 import com.directline.core.whatsapp.WhatsAppDestinationBuilder
@@ -12,13 +14,15 @@ import com.directline.domain.repository.HistoryRepository
 import com.directline.domain.repository.PreferencesRepository
 import com.directline.domain.usecase.LaunchWhatsAppUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -27,9 +31,18 @@ data class HistoryUiState(
   val totalCount: Int = 0,
   val searchQuery: String = "",
   val defaultClient: WhatsAppClient = WhatsAppClient.WHATSAPP,
-  val feedbackMessage: String? = null,
-  val isFeedbackError: Boolean = false,
 )
+
+sealed interface HistoryUiAction {
+  data class SearchQueryChanged(val query: String) : HistoryUiAction
+  data class ReopenDestination(val item: InteractionHistory) : HistoryUiAction
+  data class DeleteItem(val id: String) : HistoryUiAction
+  data object ClearHistory : HistoryUiAction
+}
+
+sealed interface HistoryUiEffect {
+  data class ShowSnackbar(val message: UiText, val isError: Boolean = false) : HistoryUiEffect
+}
 
 @HiltViewModel
 class HistoryViewModel @Inject constructor(
@@ -41,14 +54,14 @@ class HistoryViewModel @Inject constructor(
 ) : ViewModel() {
 
   private val searchQuery = MutableStateFlow("")
-  private val feedback = MutableStateFlow<Pair<String?, Boolean>>(null to false)
+  private val effectsChannel = Channel<HistoryUiEffect>(Channel.BUFFERED)
+  val effects: Flow<HistoryUiEffect> = effectsChannel.receiveAsFlow()
 
   val uiState: StateFlow<HistoryUiState> = combine(
     historyRepository.observeHistory(),
     searchQuery,
     preferencesRepository.observePreferences(),
-    feedback,
-  ) { items, query, prefs, (msg, isErr) ->
+  ) { items, query, prefs ->
     val q = query.trim()
     val filtered = if (q.isEmpty()) {
       items
@@ -63,8 +76,6 @@ class HistoryViewModel @Inject constructor(
       totalCount = items.size,
       searchQuery = query,
       defaultClient = prefs.defaultClient,
-      feedbackMessage = msg,
-      isFeedbackError = isErr,
     )
   }.stateIn(
     scope = viewModelScope,
@@ -72,12 +83,13 @@ class HistoryViewModel @Inject constructor(
     initialValue = HistoryUiState(),
   )
 
-  fun onSearchQueryChanged(query: String) {
-    searchQuery.value = query
-  }
-
-  fun dismissFeedback() {
-    feedback.value = null to false
+  fun onAction(action: HistoryUiAction) {
+    when (action) {
+      is HistoryUiAction.SearchQueryChanged -> searchQuery.value = action.query
+      is HistoryUiAction.ReopenDestination -> reopenDestination(action.item)
+      is HistoryUiAction.DeleteItem -> deleteItem(action.id)
+      HistoryUiAction.ClearHistory -> clearHistory()
+    }
   }
 
   fun buildDestinationUrl(item: InteractionHistory): String? =
@@ -87,7 +99,7 @@ class HistoryViewModel @Inject constructor(
   fun flagForPhone(phoneE164: String): String =
     countryCodeProvider.detectCountryFromInternationalInput(phoneE164)?.flagEmoji.orEmpty()
 
-  fun reopenDestination(item: InteractionHistory) {
+  private fun reopenDestination(item: InteractionHistory) {
     viewModelScope.launch {
       val client = preferencesRepository.observePreferences().first().defaultClient
       val result = launchWhatsAppUseCase.launchNormalized(
@@ -95,29 +107,36 @@ class HistoryViewModel @Inject constructor(
         message = item.messagePreview,
         targetClient = client,
       )
-      feedback.update {
-        when (result) {
-          is WhatsAppLaunchResult.LaunchInitiated ->
-            "Reopening ${result.targetClient.displayName} for ${item.phoneNumberSnapshot}." to false
-          is WhatsAppLaunchResult.ApplicationUnavailable -> "No compatible WhatsApp app or browser found." to true
-          is WhatsAppLaunchResult.InvalidDestination -> result.reason to true
-          is WhatsAppLaunchResult.LaunchFailed -> result.reason to true
-          is WhatsAppLaunchResult.InvalidPhoneNumber -> "Phone number snapshot is invalid." to true
-        }
+      val (msg, isError) = when (result) {
+        is WhatsAppLaunchResult.LaunchInitiated ->
+          UiText.Resource(
+            R.string.msg_history_reopening,
+            result.targetClient.displayName,
+            item.phoneNumberSnapshot,
+          ) to false
+        is WhatsAppLaunchResult.ApplicationUnavailable ->
+          UiText.Resource(R.string.msg_no_compatible_app) to true
+        is WhatsAppLaunchResult.InvalidDestination -> UiText.Dynamic(result.reason) to true
+        is WhatsAppLaunchResult.LaunchFailed -> UiText.Dynamic(result.reason) to true
+        is WhatsAppLaunchResult.InvalidPhoneNumber ->
+          UiText.Resource(R.string.msg_history_invalid_snapshot) to true
       }
+      effectsChannel.trySend(HistoryUiEffect.ShowSnackbar(msg, isError))
     }
   }
 
-  fun deleteItem(id: String) {
+  private fun deleteItem(id: String) {
     viewModelScope.launch {
       historyRepository.deleteHistoryItem(id)
     }
   }
 
-  fun clearHistory() {
+  private fun clearHistory() {
     viewModelScope.launch {
       historyRepository.clearHistory()
-      feedback.value = "Interaction history cleared." to false
+      effectsChannel.trySend(
+        HistoryUiEffect.ShowSnackbar(UiText.Resource(R.string.msg_history_cleared)),
+      )
     }
   }
 }

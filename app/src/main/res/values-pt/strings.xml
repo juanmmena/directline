@@ -166,4 +166,35 @@
     <string name="widget_subtitle">Chat rápido no WhatsApp</string>
     <string name="widget_action_new_chat">Novo chat</string>
     <string name="widget_action_paste">Colar número</string>
+
+    <!-- Feedback & Validation Messages -->
+    <string name="msg_shared_number_loaded">Número compartilhado carregado para revisão. Verifique o número e o país antes de abrir o WhatsApp.</string>
+    <string name="msg_shared_number_not_found">Nenhum número de telefone válido foi encontrado no conteúdo compartilhado.</string>
+    <string name="msg_template_applied">Modelo aplicado à mensagem.</string>
+    <string name="msg_opening_client">Abrindo %1$s para %2$s. Revise e envie dentro do app.</string>
+    <string name="msg_opening_client_fallback">%1$s não encontrado; abrindo pelo sistema para %2$s. Revise e envie dentro do app.</string>
+    <string name="msg_no_compatible_app">Nenhum app compatível (WhatsApp, WhatsApp Business ou navegador) foi encontrado para abrir este link.</string>
+    <string name="msg_link_copied">Link do WhatsApp copiado para a área de transferência.</string>
+    <string name="msg_enter_valid_phone_first">Insira um número de telefone válido primeiro.</string>
+    <string name="msg_validation_empty">Insira um número de telefone para continuar.</string>
+    <string name="msg_validation_country_required">Selecione um país ou inclua um prefixo internacional \'+\'.</string>
+    <string name="msg_validation_too_short">O número de telefone é muito curto.</string>
+    <string name="msg_validation_too_long">O número de telefone é muito longo.</string>
+    <string name="msg_validation_invalid_country_code">Código de país inválido.</string>
+    <string name="msg_validation_not_a_number">O texto inserido não parece um número de telefone.</string>
+    <string name="msg_validation_invalid_format">O formato do número é inválido para o país selecionado.</string>
+    <string name="msg_validation_valid_e164">E.164 válido: %1$s</string>
+    <string name="msg_template_title_required">O título do modelo é obrigatório.</string>
+    <string name="msg_template_content_required">O conteúdo do modelo é obrigatório.</string>
+    <string name="msg_template_created">Modelo criado.</string>
+    <string name="msg_template_updated">Modelo atualizado.</string>
+    <string name="msg_template_duplicated">Modelo duplicado.</string>
+    <string name="msg_template_deleted">Modelo excluído.</string>
+    <string name="msg_default_templates_added">Modelos padrão adicionados.</string>
+    <string name="msg_history_reopening">Reabrindo %1$s para %2$s.</string>
+    <string name="msg_history_invalid_snapshot">O número salvo é inválido.</string>
+    <string name="msg_history_cleared">Histórico limpo.</string>
+    <string name="msg_default_client_set">App padrão definido como %1$s.</string>
+    <string name="msg_default_message_updated">Mensagem padrão atualizada.</string>
+    <string name="msg_all_data_deleted">Todos os dados locais foram excluídos.</string>
 </resources>
