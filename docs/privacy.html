@@ -461,6 +461,12 @@
         btn.classList.toggle("active", active);
         btn.setAttribute("aria-pressed", String(active));
       });
+      document.querySelectorAll('a[href^="./"]').forEach((link) => {
+        link.setAttribute("href", `./?lang=${lang}`);
+      });
+      const url = new URL(window.location.href);
+      url.searchParams.set("lang", lang);
+      window.history.replaceState({}, "", url.toString());
       localStorage.setItem("directline_lang", lang);
     }
 
