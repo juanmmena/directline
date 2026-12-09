@@ -12,6 +12,7 @@
       --bg: #FAF8FF;
       --surface: #FFFFFF;
       --surface-low: #F2F3FF;
+      --surface-container: #EAEDFF;
       --text: #131B2E;
       --text-muted: #3D4946;
       --border: #BDC9C5;
@@ -24,6 +25,7 @@
         --bg: #0F172A;
         --surface: #131B2E;
         --surface-low: #182238;
+        --surface-container: #1E2942;
         --text: #EEF0FF;
         --text-muted: #BEC6E0;
         --border: #3F465C;
@@ -58,7 +60,10 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      height: 60px;
+      min-height: 60px;
+      padding: 8px 0;
+      gap: 12px;
+      flex-wrap: wrap;
     }
 
     .brand {
@@ -82,11 +87,42 @@
       justify-content: center;
     }
 
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
     .back-link {
       color: var(--primary);
       text-decoration: none;
       font-size: 0.92rem;
       font-weight: 600;
+    }
+
+    .lang-switch {
+      display: inline-flex;
+      background: var(--surface-container);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .lang-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .lang-btn.active {
+      background: var(--primary);
+      color: var(--on-primary);
     }
 
     main {
@@ -117,6 +153,7 @@
     .summary-box p {
       font-size: 0.95rem;
       color: var(--text);
+      margin-bottom: 0;
     }
 
     section {
@@ -178,20 +215,26 @@
         </span>
         <span>Directline</span>
       </a>
-      <a class="back-link" href="./">&larr; Back to Home</a>
+      <div class="nav-right">
+        <a class="back-link" href="./" data-i18n="back_home">&larr; Back to Home</a>
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" data-lang="es">ES</button>
+        </div>
+      </div>
     </div>
   </header>
 
   <main class="container">
-    <h1>Privacy Policy</h1>
-    <p class="meta">
+    <h1 data-i18n="title">Privacy Policy</h1>
+    <p class="meta" data-i18n-html="meta">
       <strong>App:</strong> Directline (<code>com.juanmanuel.directline</code>)<br />
       <strong>Developer Contact:</strong> <a href="mailto:juanmamena2005@gmail.com">juanmamena2005@gmail.com</a><br />
       <strong>Effective Date:</strong> December 8, 2026
     </p>
 
     <div class="summary-box">
-      <p>
+      <p data-i18n-html="summary">
         <strong>Short summary:</strong> Directline is a local-first Android utility. We do not operate a backend server,
         we do not require an account, and we never upload your phone numbers, message templates, or chat launch history.
         The only third-party SDK integrated into Directline is <strong>Google AdMob</strong> for displaying ads.
@@ -199,75 +242,75 @@
     </div>
 
     <section>
-      <h2>1. Information Stored Locally on Your Device</h2>
-      <p>
+      <h2 data-i18n="s1_title">1. Information Stored Locally on Your Device</h2>
+      <p data-i18n="s1_p1">
         Directline stores the following data strictly on your device using local Android storage (Room SQLite database and Jetpack DataStore):
       </p>
-      <ul>
+      <ul data-i18n-html="s1_list">
         <li><strong>Message Templates:</strong> Titles, message bodies, and optional categories that you create or edit.</li>
         <li><strong>Launch History Snapshots:</strong> Phone numbers and message previews from WhatsApp Click to Chat links you initiate from the app.</li>
         <li><strong>App Preferences:</strong> Selected theme, language, default WhatsApp client, default country code, default message draft, and App Lock toggle state.</li>
       </ul>
-      <p>
+      <p data-i18n-html="s1_p2">
         This data never leaves your device to any developer-owned server. Android automatic cloud backup is disabled
         (<code>android:allowBackup="false"</code>) so your local numbers and drafts are not uploaded to cloud backups.
       </p>
     </section>
 
     <section>
-      <h2>2. Information Collected by Third-Party Advertising (Google AdMob)</h2>
-      <p>
+      <h2 data-i18n="s2_title">2. Information Collected by Third-Party Advertising (Google AdMob)</h2>
+      <p data-i18n-html="s2_p1">
         Directline uses <strong>Google Mobile Ads (AdMob)</strong> to serve banner ads and frequency-capped interstitial ads.
         Google AdMob may automatically collect and process certain device and interaction data, including:
       </p>
-      <ul>
+      <ul data-i18n-html="s2_list">
         <li>Device or other identifiers (such as the Android Advertising ID)</li>
         <li>Approximate location derived from IP address</li>
         <li>App interactions (such as ad impressions and clicks)</li>
         <li>Diagnostics and performance data used for ad delivery, measurement, and fraud prevention</li>
       </ul>
-      <p>
+      <p data-i18n="s2_p2">
         Data collection by Google AdMob is governed by Google's Privacy Policy and Advertising Policies:
       </p>
-      <ul>
+      <ul data-i18n-html="s2_links">
         <li><a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a></li>
         <li><a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">How Google uses information from sites or apps that use its services</a></li>
       </ul>
-      <p>
+      <p data-i18n-html="s2_p3">
         You can manage or reset your Advertising ID and ad personalization preferences at any time in your Android device settings
         under <strong>Settings → Google → Ads</strong>. Core WhatsApp launch functionality continues to work even when offline.
       </p>
     </section>
 
     <section>
-      <h2>3. Permissions Used</h2>
-      <p>Directline requests only the minimum permissions needed to function:</p>
-      <ul>
+      <h2 data-i18n="s3_title">3. Permissions Used</h2>
+      <p data-i18n="s3_p1">Directline requests only the minimum permissions needed to function:</p>
+      <ul data-i18n-html="s3_list">
         <li><code>INTERNET</code> &amp; <code>ACCESS_NETWORK_STATE</code>: Used exclusively by Google AdMob to load and display ads.</li>
         <li><strong>Biometric / Device Credential Authentication:</strong> When you enable App Lock, Directline delegates authentication to Android's native <code>BiometricPrompt</code> API. Directline never accesses, reads, or stores your biometric data, PIN, pattern, or password.</li>
       </ul>
-      <p>
+      <p data-i18n-html="s3_p2">
         Directline does <strong>not</strong> request access to your Android Contacts (<code>READ_CONTACTS</code>), SMS, call logs,
         camera, microphone, precise location, or installed app list (<code>QUERY_ALL_PACKAGES</code>).
       </p>
     </section>
 
     <section>
-      <h2>4. Third-Party Apps &amp; External Links (WhatsApp)</h2>
-      <p>
+      <h2 data-i18n="s4_title">4. Third-Party Apps &amp; External Links (WhatsApp)</h2>
+      <p data-i18n-html="s4_p1">
         When you tap to open a chat, Directline constructs an official WhatsApp Click to Chat URL (<code>https://wa.me/...</code>)
         and hands it off to WhatsApp, WhatsApp Business, or your web browser using a standard Android <code>ACTION_VIEW</code> Intent.
         Directline never sends messages automatically. Any messages you choose to send inside WhatsApp are governed by
         WhatsApp's own Privacy Policy and Terms of Service.
       </p>
-      <p>
+      <p data-i18n="s4_p2">
         Directline is an independent application and is not affiliated with, endorsed by, or sponsored by WhatsApp LLC or Meta Platforms, Inc.
       </p>
     </section>
 
     <section>
-      <h2>5. Security</h2>
-      <p>
+      <h2 data-i18n="s5_title">5. Security</h2>
+      <p data-i18n-html="s5_p1">
         Directline includes an optional <strong>App Lock</strong> feature in Settings that protects access using your device's
         biometrics, PIN, pattern, or password, and enables Android's <code>FLAG_SECURE</code> protection while active to prevent
         app previews from appearing in the recent apps switcher.
@@ -275,11 +318,11 @@
     </section>
 
     <section>
-      <h2>6. Data Retention &amp; Deletion</h2>
-      <p>
+      <h2 data-i18n="s6_title">6. Data Retention &amp; Deletion</h2>
+      <p data-i18n="s6_p1">
         Because all user data is stored locally on your device, you have full control over retention and deletion at all times:
       </p>
-      <ul>
+      <ul data-i18n-html="s6_list">
         <li>Delete individual templates or history entries directly inside the app.</li>
         <li>Permanently erase all templates, history, and preferences in one step via <strong>Settings → Delete All Local Data</strong>.</li>
         <li>Uninstall Directline from your Android device to permanently remove all locally stored app data.</li>
@@ -287,24 +330,24 @@
     </section>
 
     <section>
-      <h2>7. Children's Privacy</h2>
-      <p>
+      <h2 data-i18n="s7_title">7. Children's Privacy</h2>
+      <p data-i18n="s7_p1">
         Directline is not directed to children under the age of 13 (or the equivalent minimum age in your jurisdiction),
         and we do not knowingly collect personal information from children.
       </p>
     </section>
 
     <section>
-      <h2>8. Changes to This Privacy Policy</h2>
-      <p>
+      <h2 data-i18n="s8_title">8. Changes to This Privacy Policy</h2>
+      <p data-i18n="s8_p1">
         We may update this Privacy Policy from time to time to reflect changes in the app or applicable regulations.
         Any updates will be posted on this page with an updated effective date.
       </p>
     </section>
 
     <section>
-      <h2>9. Contact Us</h2>
-      <p>
+      <h2 data-i18n="s9_title">9. Contact Us</h2>
+      <p data-i18n-html="s9_p1">
         If you have any questions, concerns, or requests regarding this Privacy Policy, please contact the developer at:<br />
         <a href="mailto:juanmamena2005@gmail.com">juanmamena2005@gmail.com</a>
       </p>
@@ -313,8 +356,119 @@
 
   <footer>
     <div class="container">
-      <p>Directline &middot; <a href="./">Home</a> &middot; <a href="mailto:juanmamena2005@gmail.com">juanmamena2005@gmail.com</a></p>
+      <p>Directline &middot; <a href="./" data-i18n="footer_home">Home</a> &middot; <a href="mailto:juanmamena2005@gmail.com">juanmamena2005@gmail.com</a></p>
     </div>
   </footer>
+
+  <script>
+    const translations = {
+      en: {
+        page_title: "Privacy Policy — Directline",
+        back_home: "← Back to Home",
+        title: "Privacy Policy",
+        meta: '<strong>App:</strong> Directline (<code>com.juanmanuel.directline</code>)<br /><strong>Developer Contact:</strong> <a href="mailto:juanmamena2005@gmail.com">juanmamena2005@gmail.com</a><br /><strong>Effective Date:</strong> December 8, 2026',
+        summary: "<strong>Short summary:</strong> Directline is a local-first Android utility. We do not operate a backend server, we do not require an account, and we never upload your phone numbers, message templates, or chat launch history. The only third-party SDK integrated into Directline is <strong>Google AdMob</strong> for displaying ads.",
+        s1_title: "1. Information Stored Locally on Your Device",
+        s1_p1: "Directline stores the following data strictly on your device using local Android storage (Room SQLite database and Jetpack DataStore):",
+        s1_list: "<li><strong>Message Templates:</strong> Titles, message bodies, and optional categories that you create or edit.</li><li><strong>Launch History Snapshots:</strong> Phone numbers and message previews from WhatsApp Click to Chat links you initiate from the app.</li><li><strong>App Preferences:</strong> Selected theme, language, default WhatsApp client, default country code, default message draft, and App Lock toggle state.</li>",
+        s1_p2: 'This data never leaves your device to any developer-owned server. Android automatic cloud backup is disabled (<code>android:allowBackup="false"</code>) so your local numbers and drafts are not uploaded to cloud backups.',
+        s2_title: "2. Information Collected by Third-Party Advertising (Google AdMob)",
+        s2_p1: "Directline uses <strong>Google Mobile Ads (AdMob)</strong> to serve banner ads and frequency-capped interstitial ads. Google AdMob may automatically collect and process certain device and interaction data, including:",
+        s2_list: "<li>Device or other identifiers (such as the Android Advertising ID)</li><li>Approximate location derived from IP address</li><li>App interactions (such as ad impressions and clicks)</li><li>Diagnostics and performance data used for ad delivery, measurement, and fraud prevention</li>",
+        s2_p2: "Data collection by Google AdMob is governed by Google's Privacy Policy and Advertising Policies:",
+        s2_links: '<li><a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a></li><li><a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">How Google uses information from sites or apps that use its services</a></li>',
+        s2_p3: "You can manage or reset your Advertising ID and ad personalization preferences at any time in your Android device settings under <strong>Settings → Google → Ads</strong>. Core WhatsApp launch functionality continues to work even when offline.",
+        s3_title: "3. Permissions Used",
+        s3_p1: "Directline requests only the minimum permissions needed to function:",
+        s3_list: "<li><code>INTERNET</code> &amp; <code>ACCESS_NETWORK_STATE</code>: Used exclusively by Google AdMob to load and display ads.</li><li><strong>Biometric / Device Credential Authentication:</strong> When you enable App Lock, Directline delegates authentication to Android's native <code>BiometricPrompt</code> API. Directline never accesses, reads, or stores your biometric data, PIN, pattern, or password.</li>",
+        s3_p2: "Directline does <strong>not</strong> request access to your Android Contacts (<code>READ_CONTACTS</code>), SMS, call logs, camera, microphone, precise location, or installed app list (<code>QUERY_ALL_PACKAGES</code>).",
+        s4_title: "4. Third-Party Apps & External Links (WhatsApp)",
+        s4_p1: "When you tap to open a chat, Directline constructs an official WhatsApp Click to Chat URL (<code>https://wa.me/...</code>) and hands it off to WhatsApp, WhatsApp Business, or your web browser using a standard Android <code>ACTION_VIEW</code> Intent. Directline never sends messages automatically. Any messages you choose to send inside WhatsApp are governed by WhatsApp's own Privacy Policy and Terms of Service.",
+        s4_p2: "Directline is an independent application and is not affiliated with, endorsed by, or sponsored by WhatsApp LLC or Meta Platforms, Inc.",
+        s5_title: "5. Security",
+        s5_p1: "Directline includes an optional <strong>App Lock</strong> feature in Settings that protects access using your device's biometrics, PIN, pattern, or password, and enables Android's <code>FLAG_SECURE</code> protection while active to prevent app previews from appearing in the recent apps switcher.",
+        s6_title: "6. Data Retention & Deletion",
+        s6_p1: "Because all user data is stored locally on your device, you have full control over retention and deletion at all times:",
+        s6_list: "<li>Delete individual templates or history entries directly inside the app.</li><li>Permanently erase all templates, history, and preferences in one step via <strong>Settings → Delete All Local Data</strong>.</li><li>Uninstall Directline from your Android device to permanently remove all locally stored app data.</li>",
+        s7_title: "7. Children's Privacy",
+        s7_p1: "Directline is not directed to children under the age of 13 (or the equivalent minimum age in your jurisdiction), and we do not knowingly collect personal information from children.",
+        s8_title: "8. Changes to This Privacy Policy",
+        s8_p1: "We may update this Privacy Policy from time to time to reflect changes in the app or applicable regulations. Any updates will be posted on this page with an updated effective date.",
+        s9_title: "9. Contact Us",
+        s9_p1: 'If you have any questions, concerns, or requests regarding this Privacy Policy, please contact the developer at:<br /><a href="mailto:juanmamena2005@gmail.com">juanmamena2005@gmail.com</a>',
+        footer_home: "Home"
+      },
+      es: {
+        page_title: "Política de privacidad — Directline",
+        back_home: "← Volver al inicio",
+        title: "Política de privacidad",
+        meta: '<strong>Aplicación:</strong> Directline (<code>com.juanmanuel.directline</code>)<br /><strong>Contacto del desarrollador:</strong> <a href="mailto:juanmamena2005@gmail.com">juanmamena2005@gmail.com</a><br /><strong>Fecha de vigencia:</strong> 8 de diciembre de 2026',
+        summary: "<strong>Resumen breve:</strong> Directline es una utilidad local para Android. No operamos ningún servidor propio, no requerimos cuenta y nunca subimos tus números de teléfono, plantillas de mensajes ni historial de aperturas. El único SDK de terceros integrado en Directline es <strong>Google AdMob</strong> para mostrar anuncios.",
+        s1_title: "1. Información almacenada localmente en tu dispositivo",
+        s1_p1: "Directline guarda los siguientes datos únicamente en tu dispositivo mediante almacenamiento local de Android (base de datos Room SQLite y Jetpack DataStore):",
+        s1_list: "<li><strong>Plantillas de mensajes:</strong> Títulos, textos de mensajes y categorías opcionales que crees o edites.</li><li><strong>Registros del historial:</strong> Números de teléfono y vistas previas de mensajes de los enlaces de WhatsApp que inicies desde la app.</li><li><strong>Preferencias de la app:</strong> Tema seleccionado, idioma, app predeterminada de WhatsApp, país predeterminado, borrador predeterminado y estado del bloqueo de la app.</li>",
+        s1_p2: 'Estos datos nunca salen de tu dispositivo hacia ningún servidor del desarrollador. La copia de seguridad automática en la nube de Android está desactivada (<code>android:allowBackup="false"</code>) para que tus números y borradores locales no se suban a la nube.',
+        s2_title: "2. Información recopilada por publicidad de terceros (Google AdMob)",
+        s2_p1: "Directline utiliza <strong>Google Mobile Ads (AdMob)</strong> para mostrar anuncios en banner y anuncios intersticiales con límite de frecuencia. Google AdMob puede recopilar y procesar automáticamente ciertos datos del dispositivo e interacciones, incluyendo:",
+        s2_list: "<li>Identificadores del dispositivo u otros identificadores (como el ID de publicidad de Android)</li><li>Ubicación aproximada derivada de la dirección IP</li><li>Interacciones con la app (como impresiones y clics en anuncios)</li><li>Datos de diagnóstico y rendimiento utilizados para la entrega de anuncios, medición y prevención de fraude</li>",
+        s2_p2: "La recopilación de datos por parte de Google AdMob se rige por la Política de privacidad y las Políticas de publicidad de Google:",
+        s2_links: '<li><a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Política de privacidad de Google</a></li><li><a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">Cómo usa Google la información de sitios o apps que utilizan sus servicios</a></li>',
+        s2_p3: "Puedes gestionar o restablecer tu ID de publicidad y tus preferencias de personalización de anuncios en cualquier momento desde los ajustes de tu dispositivo Android en <strong>Ajustes → Google → Anuncios</strong>. Las funciones principales de apertura de WhatsApp siguen funcionando incluso sin conexión.",
+        s3_title: "3. Permisos utilizados",
+        s3_p1: "Directline solicita únicamente los permisos mínimos necesarios para funcionar:",
+        s3_list: "<li><code>INTERNET</code> y <code>ACCESS_NETWORK_STATE</code>: Utilizados exclusivamente por Google AdMob para cargar y mostrar anuncios.</li><li><strong>Autenticación biométrica / credencial del dispositivo:</strong> Cuando activas el bloqueo de la app, Directline delega la autenticación a la API nativa <code>BiometricPrompt</code> de Android. Directline nunca accede, lee ni almacena tus datos biométricos, PIN, patrón ni contraseña.</li>",
+        s3_p2: "Directline <strong>no</strong> solicita acceso a tus Contactos de Android (<code>READ_CONTACTS</code>), SMS, registro de llamadas, cámara, micrófono, ubicación precisa ni a la lista de aplicaciones instaladas (<code>QUERY_ALL_PACKAGES</code>).",
+        s4_title: "4. Aplicaciones de terceros y enlaces externos (WhatsApp)",
+        s4_p1: "Cuando tocas para abrir un chat, Directline genera un enlace oficial de WhatsApp Clic para chatear (<code>https://wa.me/...</code>) y lo entrega a WhatsApp, WhatsApp Business o tu navegador web mediante un Intent estándar de Android (<code>ACTION_VIEW</code>). Directline nunca envía mensajes automáticamente. Los mensajes que decidas enviar dentro de WhatsApp se rigen por la Política de privacidad y los Términos de servicio de WhatsApp.",
+        s4_p2: "Directline es una aplicación independiente y no está afiliada, respaldada ni patrocinada por WhatsApp LLC ni por Meta Platforms, Inc.",
+        s5_title: "5. Seguridad",
+        s5_p1: "Directline incluye una función opcional de <strong>Bloqueo de la app</strong> en Ajustes que protege el acceso mediante la biometría, PIN, patrón o contraseña de tu dispositivo, y activa la protección <code>FLAG_SECURE</code> de Android mientras está habilitada para evitar que se muestren vistas previas en la pantalla de apps recientes.",
+        s6_title: "6. Retención y eliminación de datos",
+        s6_p1: "Dado que todos los datos del usuario se almacenan localmente en tu dispositivo, tienes control total sobre su retención y eliminación en todo momento:",
+        s6_list: "<li>Elimina plantillas o registros individuales del historial directamente dentro de la app.</li><li>Borra permanentemente todas las plantillas, el historial y las preferencias en un solo paso en <strong>Ajustes → Eliminar todos los datos locales</strong>.</li><li>Desinstala Directline de tu dispositivo Android para eliminar de forma permanente todos los datos locales de la aplicación.</li>",
+        s7_title: "7. Privacidad de menores",
+        s7_p1: "Directline no está dirigida a menores de 13 años (o la edad mínima equivalente en tu jurisdicción) y no recopilamos intencionadamente información personal de menores.",
+        s8_title: "8. Cambios en esta Política de privacidad",
+        s8_p1: "Podemos actualizar esta Política de privacidad ocasionalmente para reflejar cambios en la aplicación o en la normativa aplicable. Cualquier actualización se publicará en esta página con una nueva fecha de vigencia.",
+        s9_title: "9. Contacto",
+        s9_p1: 'Si tienes preguntas, inquietudes o solicitudes relacionadas con esta Política de privacidad, contacta al desarrollador en:<br /><a href="mailto:juanmamena2005@gmail.com">juanmamena2005@gmail.com</a>',
+        footer_home: "Inicio"
+      }
+    };
+
+    function resolveInitialLang() {
+      const param = new URLSearchParams(window.location.search).get("lang");
+      if (param === "en" || param === "es") return param;
+      const saved = localStorage.getItem("directline_lang");
+      if (saved === "en" || saved === "es") return saved;
+      return (navigator.language || "").toLowerCase().startsWith("es") ? "es" : "en";
+    }
+
+    function applyLang(lang) {
+      const dict = translations[lang] || translations.en;
+      document.documentElement.lang = lang;
+      document.title = dict.page_title;
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const key = el.getAttribute("data-i18n");
+        if (dict[key]) el.textContent = dict[key];
+      });
+      document.querySelectorAll("[data-i18n-html]").forEach((el) => {
+        const key = el.getAttribute("data-i18n-html");
+        if (dict[key]) el.innerHTML = dict[key];
+      });
+      document.querySelectorAll(".lang-btn").forEach((btn) => {
+        const active = btn.getAttribute("data-lang") === lang;
+        btn.classList.toggle("active", active);
+        btn.setAttribute("aria-pressed", String(active));
+      });
+      localStorage.setItem("directline_lang", lang);
+    }
+
+    document.querySelectorAll(".lang-btn").forEach((btn) => {
+      btn.addEventListener("click", () => applyLang(btn.getAttribute("data-lang")));
+    });
+
+    applyLang(resolveInitialLang());
+  </script>
 </body>
 </html>
