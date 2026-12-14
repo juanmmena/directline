@@ -1,6 +1,4 @@
 <resources>
-    <string name="app_name">Directline</string>
-
     <!-- Navigation -->
     <string name="nav_direct_chat">Chat direto</string>
     <string name="nav_templates">Modelos</string>

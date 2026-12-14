@@ -32,23 +32,23 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
 
       - name: Run unit tests
-        run: ./gradlew testDebugUnitTest --stacktrace
+        run: ./gradlew testDevDebugUnitTest testProdDebugUnitTest --stacktrace
 
-      - name: Build debug APK
-        run: ./gradlew assembleDebug --stacktrace
+      - name: Build debug APKs
+        run: ./gradlew assembleDevDebug assembleProdDebug --stacktrace
 
       - name: Upload unit test report
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: unit-test-reports
-          path: app/build/reports/tests/testDebugUnitTest/
+          path: app/build/reports/tests/
           if-no-files-found: ignore
 
-      - name: Upload debug APK
+      - name: Upload dev debug APK
         if: success()
         uses: actions/upload-artifact@v7
         with:
-          name: directline-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: directline-dev-debug-apk
+          path: app/build/outputs/apk/dev/debug/app-dev-debug.apk
           retention-days: 7
