@@ -64,6 +64,10 @@ adb shell am start -n com.juanmanuel.directline.dev/com.directline.MainActivity
 
 # Build prod release APK
 ./gradlew assembleProdRelease
+
+# Build prod release AAB for Google Play Store
+# Output: app/build/outputs/bundle/prodRelease/app-prod-release.aab
+./gradlew bundleProdRelease
 ```
 
 > On Windows, replace `./gradlew` with `gradlew.bat`.
