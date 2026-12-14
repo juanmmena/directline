@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.compose.compiler)
@@ -16,6 +18,28 @@ fun resolveAdmobProp(name: String, fallback: String): String =
     ?: System.getenv(name)?.takeIf { it.isNotBlank() }
     ?: fallback
 
+val keystoreProperties = Properties().apply {
+  val file = rootProject.file("keystore.properties")
+  if (file.isFile) {
+    file.inputStream().use { load(it) }
+  }
+}
+
+fun resolveSigningProp(propKey: String, envKey: String): String? =
+  keystoreProperties.getProperty(propKey)?.takeIf { it.isNotBlank() }
+    ?: (project.findProperty(envKey) as String?)?.takeIf { it.isNotBlank() }
+    ?: System.getenv(envKey)?.takeIf { it.isNotBlank() }
+
+val releaseKeystorePath = resolveSigningProp("storeFile", "KEYSTORE_FILE")
+val releaseKeystorePassword = resolveSigningProp("storePassword", "KEYSTORE_PASSWORD")
+val releaseKeyAlias = resolveSigningProp("keyAlias", "KEY_ALIAS")
+val releaseKeyPassword = resolveSigningProp("keyPassword", "KEY_PASSWORD")
+val hasReleaseSigning =
+  releaseKeystorePath != null &&
+    releaseKeystorePassword != null &&
+    releaseKeyAlias != null &&
+    releaseKeyPassword != null
+
 android {
   namespace = "com.directline"
   compileSdk = 37
@@ -30,6 +54,45 @@ android {
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 
+  signingConfigs {
+    if (hasReleaseSigning) {
+      create("release") {
+        storeFile = rootProject.file(releaseKeystorePath!!)
+        storePassword = releaseKeystorePassword
+        keyAlias = releaseKeyAlias
+        keyPassword = releaseKeyPassword
+      }
+    }
+  }
+
+  flavorDimensions += "environment"
+
+  productFlavors {
+    create("dev") {
+      dimension = "environment"
+      applicationIdSuffix = ".dev"
+      versionNameSuffix = "-dev"
+      resValue("string", "app_name", "Directline Dev")
+      buildConfigField("String", "ENVIRONMENT", "\"dev\"")
+      manifestPlaceholders["admobAppId"] = testAdmobAppId
+      buildConfigField("String", "ADMOB_BANNER_AD_UNIT_ID", "\"$testAdmobBannerUnitId\"")
+      buildConfigField("String", "ADMOB_INTERSTITIAL_AD_UNIT_ID", "\"$testAdmobInterstitialUnitId\"")
+    }
+    create("prod") {
+      dimension = "environment"
+      resValue("string", "app_name", "Directline")
+      buildConfigField("String", "ENVIRONMENT", "\"prod\"")
+
+      val prodAppId = resolveAdmobProp("ADMOB_APP_ID", testAdmobAppId)
+      val prodBannerId = resolveAdmobProp("ADMOB_BANNER_AD_UNIT_ID", testAdmobBannerUnitId)
+      val prodInterstitialId = resolveAdmobProp("ADMOB_INTERSTITIAL_AD_UNIT_ID", testAdmobInterstitialUnitId)
+
+      manifestPlaceholders["admobAppId"] = prodAppId
+      buildConfigField("String", "ADMOB_BANNER_AD_UNIT_ID", "\"$prodBannerId\"")
+      buildConfigField("String", "ADMOB_INTERSTITIAL_AD_UNIT_ID", "\"$prodInterstitialId\"")
+    }
+  }
+
   buildTypes {
     debug {
       manifestPlaceholders["admobAppId"] = testAdmobAppId
@@ -40,14 +103,9 @@ android {
       isMinifyEnabled = true
       isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-
-      val releaseAppId = resolveAdmobProp("ADMOB_APP_ID", testAdmobAppId)
-      val releaseBannerId = resolveAdmobProp("ADMOB_BANNER_AD_UNIT_ID", testAdmobBannerUnitId)
-      val releaseInterstitialId = resolveAdmobProp("ADMOB_INTERSTITIAL_AD_UNIT_ID", testAdmobInterstitialUnitId)
-
-      manifestPlaceholders["admobAppId"] = releaseAppId
-      buildConfigField("String", "ADMOB_BANNER_AD_UNIT_ID", "\"$releaseBannerId\"")
-      buildConfigField("String", "ADMOB_INTERSTITIAL_AD_UNIT_ID", "\"$releaseInterstitialId\"")
+      if (hasReleaseSigning) {
+        signingConfig = signingConfigs.getByName("release")
+      }
     }
   }
 
@@ -60,6 +118,7 @@ android {
     compose = true
     aidl = false
     buildConfig = true
+    resValues = true
     shaders = false
   }
 

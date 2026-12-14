@@ -2,6 +2,12 @@
 
 A native, local-first, offline-first Android application built with Kotlin and Jetpack Compose to start WhatsApp and WhatsApp Business conversations without saving phone numbers to Android Contacts.
 
+## Screenshots
+
+| Direct Chat | WhatsApp Business | Templates | Privacy & App Lock | Widget & History |
+| :---: | :---: | :---: | :---: | :---: |
+| ![Direct Chat](play-store-assets/en/01_direct_chat.png) | ![WhatsApp Business](play-store-assets/en/02_wa_business.png) | ![Templates](play-store-assets/en/03_templates.png) | ![Privacy and App Lock](play-store-assets/en/04_privacy_applock.png) | ![Widget and History](play-store-assets/en/05_widget_history.png) |
+
 ## Key Features
 
 - **WhatsApp Click to Chat Launcher:** International phone validation & E.164 normalization (`libphonenumber`), country selector, optional prefilled message, and official `https://wa.me/...` launch via `ACTION_VIEW`.
@@ -32,23 +38,32 @@ A native, local-first, offline-first Android application built with Kotlin and J
 
 ## Building, Installing & Running
 
+### Environments (Product Flavors)
+
+Directline defines two product flavors under the `environment` dimension so `dev` and `prod` can be installed side by side on the same device:
+
+| Flavor | Application ID | App Name | Launcher Icon | AdMob IDs |
+| --- | --- | --- | --- | --- |
+| `dev` | `com.juanmanuel.directline.dev` | `Directline Dev` | Includes `DEV` badge | Always Google test IDs |
+| `prod` | `com.juanmanuel.directline` | `Directline` | Standard icon | Test IDs in `debug`; configured IDs in `release` |
+
 ### Command Line
 
 ```bash
-# Run unit tests
-./gradlew testDebugUnitTest
+# Run unit tests (both flavors)
+./gradlew testDevDebugUnitTest testProdDebugUnitTest
 
-# Build debug APK
-./gradlew assembleDebug
+# Build dev debug APK
+./gradlew assembleDevDebug
 
-# Install on connected device / emulator
-./gradlew installDebug
+# Install dev build on connected device / emulator
+./gradlew installDevDebug
 
-# Launch Directline
-adb shell am start -n com.juanmanuel.directline/com.directline.MainActivity
+# Launch Directline Dev
+adb shell am start -n com.juanmanuel.directline.dev/com.directline.MainActivity
 
-# Build release APK
-./gradlew assembleRelease
+# Build prod release APK
+./gradlew assembleProdRelease
 ```
 
 > On Windows, replace `./gradlew` with `gradlew.bat`.
@@ -57,7 +72,7 @@ adb shell am start -n com.juanmanuel.directline/com.directline.MainActivity
 
 | Property | Value |
 | --- | --- |
-| Application ID | `com.juanmanuel.directline` |
+| Application ID (prod / dev) | `com.juanmanuel.directline` / `com.juanmanuel.directline.dev` |
 | Namespace | `com.directline` |
 | Min / Target / Compile SDK | 24 / 37 / 37 |
 | Toolchain | JDK 17 / Kotlin 2.3.20 / KSP 2.3.6 |

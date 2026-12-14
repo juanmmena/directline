@@ -109,4 +109,29 @@ class HomeViewModelTest {
     assertEquals(UiText.Resource(R.string.msg_template_applied), effect.message)
     collectJob.cancel()
   }
+
+  @Test
+  fun `reopening same number deduplicates recent destinations and moves it to the top`() = runTest {
+    val vm = createViewModel()
+    val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
+
+    vm.onAction(HomeUiAction.PhoneChanged("+573001111111"))
+    vm.onAction(HomeUiAction.MessageChanged("First"))
+    vm.onAction(HomeUiAction.LaunchWhatsApp)
+
+    vm.onAction(HomeUiAction.PhoneChanged("+573002222222"))
+    vm.onAction(HomeUiAction.MessageChanged("Second"))
+    vm.onAction(HomeUiAction.LaunchWhatsApp)
+
+    vm.onAction(HomeUiAction.PhoneChanged("+573001111111"))
+    vm.onAction(HomeUiAction.MessageChanged("Latest"))
+    vm.onAction(HomeUiAction.LaunchWhatsApp)
+
+    val recent = vm.uiState.value.recentHistory
+    assertEquals(2, recent.size)
+    assertEquals("+573001111111", recent[0].phoneNumberSnapshot)
+    assertEquals("Latest", recent[0].messagePreview)
+    assertEquals("+573002222222", recent[1].phoneNumberSnapshot)
+    collectJob.cancel()
+  }
 }

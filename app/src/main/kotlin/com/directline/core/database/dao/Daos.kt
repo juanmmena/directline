@@ -48,7 +48,15 @@ interface HistoryDao {
   @Query("SELECT * FROM interaction_history ORDER BY createdAt DESC")
   fun observeAllHistory(): Flow<List<InteractionHistoryEntity>>
 
-  @Query("SELECT * FROM interaction_history ORDER BY createdAt DESC LIMIT :limit")
+  @Query(
+    """
+    SELECT id, phoneNumberSnapshot, messagePreview, actionType, MAX(createdAt) AS createdAt
+    FROM interaction_history
+    GROUP BY phoneNumberSnapshot
+    ORDER BY createdAt DESC
+    LIMIT :limit
+    """,
+  )
   fun observeRecentHistory(limit: Int): Flow<List<InteractionHistoryEntity>>
 
   @Insert(onConflict = OnConflictStrategy.REPLACE)
