@@ -90,11 +90,17 @@ class FakeHistoryRepository(
 ) : HistoryRepository {
 
   private val history = MutableStateFlow(initialHistory)
+  private var nextTimestamp = (initialHistory.maxOfOrNull { it.createdAt } ?: 1_000L)
 
   override fun observeHistory(): Flow<List<InteractionHistory>> = history
 
   override fun observeRecentHistory(limit: Int): Flow<List<InteractionHistory>> =
-    history.map { it.take(limit) }
+    history.map { list ->
+      list
+        .sortedByDescending { it.createdAt }
+        .distinctBy { it.phoneNumberSnapshot }
+        .take(limit)
+    }
 
   override suspend fun recordLaunchAttempt(phoneNumberSnapshot: String, messagePreview: String?) {
     val item = InteractionHistory(
@@ -102,7 +108,7 @@ class FakeHistoryRepository(
       phoneNumberSnapshot = phoneNumberSnapshot,
       messagePreview = messagePreview,
       actionType = InteractionActionType.WHATSAPP_LAUNCH_ATTEMPT,
-      createdAt = 1_000L,
+      createdAt = ++nextTimestamp,
     )
     history.update { listOf(item) + it }
   }
