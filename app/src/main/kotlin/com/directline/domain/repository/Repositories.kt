@@ -3,6 +3,8 @@ package com.directline.domain.repository
 import com.directline.domain.model.AppLanguage
 import com.directline.domain.model.InteractionHistory
 import com.directline.domain.model.MessageTemplate
+import com.directline.domain.model.RatePromptState
+import com.directline.domain.model.RatePromptStatus
 import com.directline.domain.model.TemplateCategory
 import com.directline.domain.model.ThemeMode
 import com.directline.domain.model.UserPreferences
@@ -45,5 +47,8 @@ interface PreferencesRepository {
   suspend fun setDefaultCountryIso(countryIso: String)
   suspend fun setDefaultMessagePrefix(prefix: String)
   suspend fun setAppLockEnabled(enabled: Boolean)
+  suspend fun recordAppLaunch(nowMillis: Long): RatePromptState
+  suspend fun markRatePromptShown(nowMillis: Long)
+  suspend fun setRatePromptStatus(status: RatePromptStatus, nowMillis: Long)
   suspend fun resetPreferences()
 }

@@ -122,12 +122,24 @@
     <string name="app_lock_prompt_subtitle">Confirme sua identidade para acessar o Directline</string>
     <string name="app_lock_verify_enable_subtitle">Confirme sua identidade para ativar o bloqueio</string>
     <string name="app_lock_verify_disable_subtitle">Confirme sua identidade para desativar o bloqueio</string>
-    <string name="settings_feedback_section">Comentários e sugestões</string>
+    <string name="settings_feedback_section">Apoio e comentários</string>
+    <string name="settings_kofi_desc">O Directline é um projeto independente. Se ele economiza seu tempo, você pode apoiar o desenvolvimento no Ko-fi.</string>
+    <string name="settings_kofi_button">Apoiar no Ko-fi</string>
+    <string name="settings_rate_app_title">Avaliar no Google Play</string>
+    <string name="settings_rate_app_subtitle">Deixe uma avaliação para ajudar outras pessoas a descobrir o Directline</string>
+    <string name="settings_no_browser_app">Nenhum navegador encontrado para abrir este link.</string>
     <string name="settings_feedback_title">Enviar comentários ou sugestões</string>
     <string name="settings_feedback_subtitle">Compartilhe recomendações, ideias ou relate um problema por e-mail</string>
     <string name="settings_feedback_email_subject">Feedback do Directline (v%1$s)</string>
     <string name="settings_feedback_email_body">Olá,\n\nGostaria de compartilhar o seguinte comentário ou sugestão sobre o Directline:\n\n</string>
     <string name="settings_feedback_no_email_app">Nenhum app de e-mail encontrado. E-mail copiado: juanmamena2005@gmail.com</string>
+
+    <!-- Play Store Rating Reminder -->
+    <string name="rate_dialog_title">Curtindo o Directline?</string>
+    <string name="rate_dialog_body">Se o Directline ajuda você a iniciar conversas no WhatsApp mais rápido, uma avaliação no Google Play ajuda muito o projeto.</string>
+    <string name="rate_dialog_rate_now">Avaliar no Google Play</string>
+    <string name="rate_dialog_later">Lembrar depois</string>
+    <string name="rate_dialog_no_thanks">Não, obrigado</string>
 
     <!-- Legal Sheets: About -->
     <string name="legal_about_what_title">O que o Directline faz</string>
@@ -160,10 +172,20 @@
     <string name="legal_terms_liability_body">O Directline é fornecido \"como está\", sem garantias de qualquer tipo. O Directline não é afiliado à WhatsApp LLC nem à Meta Platforms, Inc., e não se responsabiliza por serviços de terceiros, disponibilidade de mensagens ou ações realizadas em aplicativos externos.</string>
 
     <!-- Home Screen Widget -->
-    <string name="widget_description">Inicie uma conversa no WhatsApp rapidamente ou cole um número copiado no Directline.</string>
+    <string name="widget_description">Alterne entre WhatsApp e WA Business, digite números no teclado integrado, copie modelos ou abra conversas recentes na tela inicial.</string>
     <string name="widget_subtitle">Chat rápido no WhatsApp</string>
     <string name="widget_action_new_chat">Novo chat</string>
     <string name="widget_action_paste">Colar número</string>
+    <string name="widget_action_templates">Modelos</string>
+    <string name="widget_action_chat">Chat</string>
+    <string name="widget_tab_keypad">Teclado</string>
+    <string name="widget_keypad_hint">Digite o número…</string>
+    <string name="widget_recent_chats">Recentes</string>
+    <string name="widget_recents_empty">Suas conversas recentes aparecerão aqui para abrir o WhatsApp com um toque.</string>
+    <string name="widget_recents_locked">O bloqueio do app está ativo. Números recentes estão ocultos por privacidade.</string>
+    <string name="widget_templates_empty">Nenhum modelo salvo ainda. Toque para criar um no Directline.</string>
+    <string name="widget_templates_locked">O bloqueio do app está ativo. Os modelos estão ocultos por privacidade.</string>
+    <string name="widget_template_copied">Modelo copiado para a área de transferência.</string>
 
     <!-- Feedback & Validation Messages -->
     <string name="msg_shared_number_loaded">Número compartilhado carregado para revisão. Verifique o número e o país antes de abrir o WhatsApp.</string>

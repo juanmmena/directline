@@ -60,3 +60,16 @@ data class UserPreferences(
   val defaultMessagePrefix: String = "",
   val appLockEnabled: Boolean = false,
 )
+
+enum class RatePromptStatus {
+  PENDING,
+  RATED,
+  OPTED_OUT,
+}
+
+data class RatePromptState(
+  val firstOpenAtMillis: Long = 0L,
+  val launchCount: Int = 0,
+  val lastPromptAtMillis: Long = 0L,
+  val status: RatePromptStatus = RatePromptStatus.PENDING,
+)

@@ -17,6 +17,10 @@ interface TemplateDao {
   @Query("SELECT * FROM message_templates ORDER BY updatedAt DESC")
   fun observeTemplatesWithCategory(): Flow<List<TemplateWithCategory>>
 
+  @Transaction
+  @Query("SELECT * FROM message_templates ORDER BY updatedAt DESC LIMIT :limit")
+  suspend fun getTopTemplatesOnce(limit: Int): List<TemplateWithCategory>
+
   @Query("SELECT * FROM template_categories ORDER BY name COLLATE NOCASE ASC")
   fun observeCategories(): Flow<List<TemplateCategoryEntity>>
 
@@ -58,6 +62,17 @@ interface HistoryDao {
     """,
   )
   fun observeRecentHistory(limit: Int): Flow<List<InteractionHistoryEntity>>
+
+  @Query(
+    """
+    SELECT id, phoneNumberSnapshot, messagePreview, actionType, MAX(createdAt) AS createdAt
+    FROM interaction_history
+    GROUP BY phoneNumberSnapshot
+    ORDER BY createdAt DESC
+    LIMIT :limit
+    """,
+  )
+  suspend fun getRecentHistoryOnce(limit: Int): List<InteractionHistoryEntity>
 
   @Insert(onConflict = OnConflictStrategy.REPLACE)
   suspend fun insertHistory(item: InteractionHistoryEntity)

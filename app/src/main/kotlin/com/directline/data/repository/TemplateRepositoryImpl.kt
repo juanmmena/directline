@@ -1,5 +1,6 @@
 package com.directline.data.repository
 
+import android.content.Context
 import androidx.room.withTransaction
 import com.directline.core.database.DirectlineDatabase
 import com.directline.core.database.dao.TemplateDao
@@ -10,6 +11,8 @@ import com.directline.data.mapper.toDomain
 import com.directline.domain.model.MessageTemplate
 import com.directline.domain.model.TemplateCategory
 import com.directline.domain.repository.TemplateRepository
+import com.directline.widget.DirectlineWidgetProvider
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -21,6 +24,7 @@ import javax.inject.Singleton
 
 @Singleton
 class TemplateRepositoryImpl @Inject constructor(
+  @param:ApplicationContext private val context: Context,
   private val database: DirectlineDatabase,
   private val templateDao: TemplateDao,
   private val dataStore: UserPreferencesDataStore,
@@ -83,6 +87,7 @@ class TemplateRepositoryImpl @Inject constructor(
       )
     }
 
+    DirectlineWidgetProvider.requestUpdate(context)
     return templateId
   }
 
@@ -101,11 +106,13 @@ class TemplateRepositoryImpl @Inject constructor(
         updatedAt = now,
       ),
     )
+    DirectlineWidgetProvider.requestUpdate(context)
     return newId
   }
 
   override suspend fun deleteTemplate(templateId: String) {
     templateDao.deleteTemplate(templateId)
+    DirectlineWidgetProvider.requestUpdate(context)
   }
 
   override suspend fun deleteAllTemplates() {
@@ -113,6 +120,7 @@ class TemplateRepositoryImpl @Inject constructor(
       templateDao.deleteAllTemplates()
       templateDao.deleteAllCategories()
     }
+    DirectlineWidgetProvider.requestUpdate(context)
   }
 
   override suspend fun seedPredefinedTemplatesIfNeeded() {

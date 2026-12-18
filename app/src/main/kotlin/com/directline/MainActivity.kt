@@ -21,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -35,14 +36,20 @@ import com.directline.core.ads.InterstitialAdManager
 import com.directline.core.designsystem.DirectlineTheme
 import com.directline.core.designsystem.resolveDarkTheme
 import com.directline.core.navigation.DirectlineApp
+import com.directline.core.navigation.DirectlineTab
+import com.directline.core.rating.RateAppDialog
+import com.directline.core.rating.RatePromptPolicy
 import com.directline.core.security.AppLockAuthenticator
 import com.directline.core.security.AppLockScreen
+import com.directline.core.ui.PlatformActions
 import com.directline.domain.model.AppLanguage
+import com.directline.domain.model.RatePromptStatus
 import com.directline.domain.model.UserPreferences
 import com.directline.domain.repository.PreferencesRepository
 import com.directline.widget.DirectlineWidgetProvider
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import java.util.Locale
 import javax.inject.Inject
 
@@ -56,6 +63,8 @@ class MainActivity : FragmentActivity() {
   lateinit var interstitialAdManager: InterstitialAdManager
 
   private val incomingSharedText = MutableStateFlow<String?>(null)
+  private val pendingTabDestination = MutableStateFlow<DirectlineTab?>(null)
+  private val incomingTemplateText = MutableStateFlow<String?>(null)
   private var pendingClipboardPaste = false
 
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -68,11 +77,27 @@ class MainActivity : FragmentActivity() {
         .collectAsStateWithLifecycle(initialValue = null)
       val prefs = loadedPrefs ?: UserPreferences()
       val sharedText by incomingSharedText.collectAsStateWithLifecycle()
+      val pendingTab by pendingTabDestination.collectAsStateWithLifecycle()
+      val templateText by incomingTemplateText.collectAsStateWithLifecycle()
       val darkTheme = resolveDarkTheme(prefs.themeMode)
 
       var initialLockEvaluated by rememberSaveable { mutableStateOf(false) }
       var isLocked by rememberSaveable { mutableStateOf(false) }
       var lockError by remember { mutableStateOf<String?>(null) }
+      var launchRecorded by rememberSaveable { mutableStateOf(false) }
+      var showRateDialog by rememberSaveable { mutableStateOf(false) }
+      val coroutineScope = rememberCoroutineScope()
+
+      LaunchedEffect(Unit) {
+        if (!launchRecorded) {
+          launchRecorded = true
+          val now = System.currentTimeMillis()
+          val rateState = preferencesRepository.recordAppLaunch(now)
+          if (RatePromptPolicy.shouldShowPrompt(rateState, now)) {
+            showRateDialog = true
+          }
+        }
+      }
 
       LaunchedEffect(loadedPrefs?.appLockEnabled) {
         val currentPrefs = loadedPrefs ?: return@LaunchedEffect
@@ -193,6 +218,10 @@ class MainActivity : FragmentActivity() {
                 DirectlineApp(
                   incomingSharedText = sharedText,
                   onConsumeSharedText = { incomingSharedText.value = null },
+                  incomingTemplateText = templateText,
+                  onConsumeIncomingTemplate = { incomingTemplateText.value = null },
+                  pendingTab = pendingTab,
+                  onConsumePendingTab = { pendingTabDestination.value = null },
                   onBeforeWhatsAppLaunch = { proceed ->
                     interstitialAdManager.maybeShowOnAction(
                       activity = this@MainActivity,
@@ -200,6 +229,35 @@ class MainActivity : FragmentActivity() {
                     )
                   },
                 )
+                if (showRateDialog) {
+                  RateAppDialog(
+                    onRateNow = {
+                      showRateDialog = false
+                      PlatformActions.openPlayStoreListing(this@MainActivity)
+                      coroutineScope.launch {
+                        preferencesRepository.setRatePromptStatus(
+                          status = RatePromptStatus.RATED,
+                          nowMillis = System.currentTimeMillis(),
+                        )
+                      }
+                    },
+                    onRemindLater = {
+                      showRateDialog = false
+                      coroutineScope.launch {
+                        preferencesRepository.markRatePromptShown(System.currentTimeMillis())
+                      }
+                    },
+                    onNeverAskAgain = {
+                      showRateDialog = false
+                      coroutineScope.launch {
+                        preferencesRepository.setRatePromptStatus(
+                          status = RatePromptStatus.OPTED_OUT,
+                          nowMillis = System.currentTimeMillis(),
+                        )
+                      }
+                    },
+                  )
+                }
               }
             }
           }
@@ -228,13 +286,41 @@ class MainActivity : FragmentActivity() {
         incomingSharedText.value = shared
       }
     }
-    if (intent?.getStringExtra(DirectlineWidgetProvider.EXTRA_WIDGET_ACTION) ==
-      DirectlineWidgetProvider.ACTION_PASTE_NUMBER
-    ) {
-      intent.removeExtra(DirectlineWidgetProvider.EXTRA_WIDGET_ACTION)
-      pendingClipboardPaste = true
-      if (hasWindowFocus()) {
-        consumePendingClipboardPaste()
+    when (intent?.getStringExtra(DirectlineWidgetProvider.EXTRA_WIDGET_ACTION)) {
+      DirectlineWidgetProvider.ACTION_PASTE_NUMBER -> {
+        intent.removeExtra(DirectlineWidgetProvider.EXTRA_WIDGET_ACTION)
+        pendingClipboardPaste = true
+        if (hasWindowFocus()) {
+          consumePendingClipboardPaste()
+        }
+      }
+
+      DirectlineWidgetProvider.ACTION_OPEN_TEMPLATES -> {
+        intent.removeExtra(DirectlineWidgetProvider.EXTRA_WIDGET_ACTION)
+        pendingTabDestination.value = DirectlineTab.TEMPLATES
+      }
+
+      DirectlineWidgetProvider.ACTION_NEW_CHAT -> {
+        intent.removeExtra(DirectlineWidgetProvider.EXTRA_WIDGET_ACTION)
+        pendingTabDestination.value = DirectlineTab.HOME
+      }
+
+      DirectlineWidgetProvider.ACTION_LOAD_RECENT -> {
+        intent.removeExtra(DirectlineWidgetProvider.EXTRA_WIDGET_ACTION)
+        val phone = intent.getStringExtra(DirectlineWidgetProvider.EXTRA_PHONE_NUMBER)
+        intent.removeExtra(DirectlineWidgetProvider.EXTRA_PHONE_NUMBER)
+        if (!phone.isNullOrBlank()) {
+          incomingSharedText.value = phone
+        }
+      }
+
+      DirectlineWidgetProvider.ACTION_USE_TEMPLATE -> {
+        intent.removeExtra(DirectlineWidgetProvider.EXTRA_WIDGET_ACTION)
+        val templateContent = intent.getStringExtra(DirectlineWidgetProvider.EXTRA_TEMPLATE_CONTENT)
+        intent.removeExtra(DirectlineWidgetProvider.EXTRA_TEMPLATE_CONTENT)
+        if (!templateContent.isNullOrBlank()) {
+          incomingTemplateText.value = templateContent
+        }
       }
     }
   }

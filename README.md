@@ -15,6 +15,7 @@ A native, local-first, offline-first Android application built with Kotlin and J
 - **Interaction History:** Local log of WhatsApp launch attempts with phone number snapshots, quick reopen, and deletion.
 - **Android Sharesheet Integration:** Share text or numbers from other apps into Directline for review before opening WhatsApp.
 - **Google AdMob Integration:** Adaptive Banner and frequency-capped Interstitial ads using official Google test IDs in `debug` builds (configurable via `ADMOB_APP_ID`, `ADMOB_BANNER_AD_UNIT_ID`, and `ADMOB_INTERSTITIAL_AD_UNIT_ID` for `release` builds).
+- **Support & Rating:** Optional Ko-fi support button in Settings and periodic Google Play rating reminder (configurable via `KOFI_URL` and `PLAY_STORE_PACKAGE_NAME` environment variables or Gradle properties).
 - **Privacy First:** Zero backend, zero accounts, no Android Contacts access, and automatic cloud backup disabled.
 
 ## Prerequisites
@@ -47,20 +48,66 @@ Directline defines two product flavors under the `environment` dimension so `dev
 | `dev` | `com.juanmanuel.directline.dev` | `Directline Dev` | Includes `DEV` badge | Always Google test IDs |
 | `prod` | `com.juanmanuel.directline` | `Directline` | Standard icon | Test IDs in `debug`; configured IDs in `release` |
 
+### Environment Variables
+
+All build-time values can be passed as environment variables or Gradle properties (`-PNAME=value` / `~/.gradle/gradle.properties`):
+
+| Variable | Scope | Description |
+| --- | --- | --- |
+| `KOFI_URL` | `dev`, `prod` | Ko-fi support URL shown in Settings (button is hidden if unset) |
+| `PLAY_STORE_PACKAGE_NAME` | `dev`, `prod` | Google Play package ID for rating links (defaults to `com.juanmanuel.directline`) |
+| `ADMOB_APP_ID` | `prod` (`release`) | Google AdMob App ID (falls back to Google test ID if unset) |
+| `ADMOB_BANNER_AD_UNIT_ID` | `prod` (`release`) | Google AdMob Banner Ad Unit ID |
+| `ADMOB_INTERSTITIAL_AD_UNIT_ID` | `prod` (`release`) | Google AdMob Interstitial Ad Unit ID |
+| `KEYSTORE_FILE` | `release` | Path to release keystore file (or set `storeFile` in `keystore.properties`) |
+| `KEYSTORE_PASSWORD` | `release` | Keystore password (or set `storePassword` in `keystore.properties`) |
+| `KEY_ALIAS` | `release` | Signing key alias (or set `keyAlias` in `keystore.properties`) |
+| `KEY_PASSWORD` | `release` | Signing key password (or set `keyPassword` in `keystore.properties`) |
+
 ### Command Line
+
+#### Unit Tests
 
 ```bash
 # Run unit tests (both flavors)
 ./gradlew testDevDebugUnitTest testProdDebugUnitTest
+```
 
-# Build dev debug APK
+#### Development (`dev`)
+
+```bash
+# Build dev debug APK with environment variables
+KOFI_URL="https://ko-fi.com/<username>" \
+PLAY_STORE_PACKAGE_NAME="com.juanmanuel.directline" \
 ./gradlew assembleDevDebug
 
 # Install dev build on connected device / emulator
+KOFI_URL="https://ko-fi.com/<username>" \
+PLAY_STORE_PACKAGE_NAME="com.juanmanuel.directline" \
 ./gradlew installDevDebug
 
 # Launch Directline Dev
 adb shell am start -n com.juanmanuel.directline.dev/com.directline.MainActivity
+```
+
+#### Production (`prod`)
+
+```bash
+# Export production environment variables
+export KOFI_URL="https://ko-fi.com/<username>"
+export PLAY_STORE_PACKAGE_NAME="com.juanmanuel.directline"
+export ADMOB_APP_ID="ca-app-pub-xxxxxxxxxxxxxxxx~xxxxxxxxxx"
+export ADMOB_BANNER_AD_UNIT_ID="ca-app-pub-xxxxxxxxxxxxxxxx/xxxxxxxxxx"
+export ADMOB_INTERSTITIAL_AD_UNIT_ID="ca-app-pub-xxxxxxxxxxxxxxxx/xxxxxxxxxx"
+
+# Optional: release signing via env vars (alternatively use keystore.properties)
+export KEYSTORE_FILE="/path/to/release.keystore"
+export KEYSTORE_PASSWORD="your-keystore-password"
+export KEY_ALIAS="your-key-alias"
+export KEY_PASSWORD="your-key-password"
+
+# Build prod debug APK
+./gradlew assembleProdDebug
 
 # Build prod release APK
 ./gradlew assembleProdRelease
@@ -70,7 +117,7 @@ adb shell am start -n com.juanmanuel.directline.dev/com.directline.MainActivity
 ./gradlew bundleProdRelease
 ```
 
-> On Windows, replace `./gradlew` with `gradlew.bat`.
+> On Windows, replace `./gradlew` with `gradlew.bat` and set environment variables with `$env:VAR="value"` (PowerShell) or pass them as Gradle properties (`-PVAR=value`).
 
 ## Project Info
 

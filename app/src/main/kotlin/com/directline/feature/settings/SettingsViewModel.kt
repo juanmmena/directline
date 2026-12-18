@@ -7,6 +7,7 @@ import com.directline.core.ui.UiText
 import com.directline.core.whatsapp.CountryCodeProvider
 import com.directline.core.whatsapp.CountryInfo
 import com.directline.domain.model.AppLanguage
+import com.directline.domain.model.RatePromptStatus
 import com.directline.domain.model.ThemeMode
 import com.directline.domain.model.UserPreferences
 import com.directline.domain.model.WhatsAppClient
@@ -38,6 +39,7 @@ sealed interface SettingsUiAction {
   data class SetDefaultMessagePrefix(val prefix: String) : SettingsUiAction
   data class SetAppLockEnabled(val enabled: Boolean) : SettingsUiAction
   data class ShowFeedback(val message: UiText, val isError: Boolean = false) : SettingsUiAction
+  data object MarkAppRated : SettingsUiAction
   data object DeleteAllLocalData : SettingsUiAction
 }
 
@@ -117,6 +119,12 @@ class SettingsViewModel @Inject constructor(
       }
       is SettingsUiAction.ShowFeedback -> {
         effectsChannel.trySend(SettingsUiEffect.ShowSnackbar(action.message, action.isError))
+      }
+      SettingsUiAction.MarkAppRated -> viewModelScope.launch {
+        preferencesRepository.setRatePromptStatus(
+          status = RatePromptStatus.RATED,
+          nowMillis = System.currentTimeMillis(),
+        )
       }
       SettingsUiAction.DeleteAllLocalData -> viewModelScope.launch {
         deleteAllLocalDataUseCase()

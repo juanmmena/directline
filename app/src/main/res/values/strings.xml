@@ -122,12 +122,24 @@
     <string name="app_lock_prompt_subtitle">Confirm your identity to access Directline</string>
     <string name="app_lock_verify_enable_subtitle">Confirm your identity to enable App Lock</string>
     <string name="app_lock_verify_disable_subtitle">Confirm your identity to disable App Lock</string>
-    <string name="settings_feedback_section">Feedback &amp; Suggestions</string>
+    <string name="settings_feedback_section">Support &amp; Feedback</string>
+    <string name="settings_kofi_desc">Directline is built independently. If it saves you time, you can support its development on Ko-fi.</string>
+    <string name="settings_kofi_button">Support on Ko-fi</string>
+    <string name="settings_rate_app_title">Rate on Google Play</string>
+    <string name="settings_rate_app_subtitle">Leave a rating to help others discover Directline</string>
+    <string name="settings_no_browser_app">No browser app found to open this link.</string>
     <string name="settings_feedback_title">Send feedback or comments</string>
     <string name="settings_feedback_subtitle">Share recommendations, ideas, or report an issue by email</string>
     <string name="settings_feedback_email_subject">Directline Feedback (v%1$s)</string>
     <string name="settings_feedback_email_body">Hi,\n\nI\'d like to share the following comment or suggestion about Directline:\n\n</string>
     <string name="settings_feedback_no_email_app">No email app found. Email copied: juanmamena2005@gmail.com</string>
+
+    <!-- Play Store Rating Reminder -->
+    <string name="rate_dialog_title">Enjoying Directline?</string>
+    <string name="rate_dialog_body">If Directline helps you start WhatsApp chats faster, a quick rating on Google Play really helps support the app.</string>
+    <string name="rate_dialog_rate_now">Rate on Google Play</string>
+    <string name="rate_dialog_later">Remind me later</string>
+    <string name="rate_dialog_no_thanks">No thanks</string>
 
     <!-- Legal Sheets: About -->
     <string name="legal_about_what_title">What Directline does</string>
@@ -160,10 +172,20 @@
     <string name="legal_terms_liability_body">Directline is provided \"as is\" without warranties of any kind. Directline is not affiliated with WhatsApp LLC or Meta Platforms, Inc., and is not responsible for third-party services, messaging availability, or actions taken inside external apps.</string>
 
     <!-- Home Screen Widget -->
-    <string name="widget_description">Quickly start a WhatsApp chat or paste a copied number into Directline.</string>
+    <string name="widget_description">Switch WhatsApp clients, dial numbers on a built-in keypad, copy templates, or launch recent chats right from your home screen.</string>
     <string name="widget_subtitle">Quick WhatsApp Chat</string>
     <string name="widget_action_new_chat">New Chat</string>
     <string name="widget_action_paste">Paste Number</string>
+    <string name="widget_action_templates">Templates</string>
+    <string name="widget_action_chat">Chat</string>
+    <string name="widget_tab_keypad">Keypad</string>
+    <string name="widget_keypad_hint">Enter phone number…</string>
+    <string name="widget_recent_chats">Recent</string>
+    <string name="widget_recents_empty">Your recent chats will appear here for one-tap WhatsApp launch.</string>
+    <string name="widget_recents_locked">App Lock is active. Recent numbers are hidden for privacy.</string>
+    <string name="widget_templates_empty">No templates saved yet. Tap to create one in Directline.</string>
+    <string name="widget_templates_locked">App Lock is active. Templates are hidden for privacy.</string>
+    <string name="widget_template_copied">Template copied to clipboard.</string>
 
     <!-- Feedback & Validation Messages -->
     <string name="msg_shared_number_loaded">Shared number loaded for review. Verify the number and country before opening WhatsApp.</string>

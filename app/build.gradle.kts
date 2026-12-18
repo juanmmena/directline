@@ -13,10 +13,20 @@ val testAdmobAppId = "ca-app-pub-3940256099942544~3347511713"
 val testAdmobBannerUnitId = "ca-app-pub-3940256099942544/9214589741"
 val testAdmobInterstitialUnitId = "ca-app-pub-3940256099942544/1033173712"
 
-fun resolveAdmobProp(name: String, fallback: String): String =
-  (project.findProperty(name) as String?)?.takeIf { it.isNotBlank() }
-    ?: System.getenv(name)?.takeIf { it.isNotBlank() }
+fun resolveEnvProp(name: String, fallback: String): String =
+  providers.gradleProperty(name)
+    .orElse(providers.environmentVariable(name))
+    .orNull
+    ?.takeIf { it.isNotBlank() }
     ?: fallback
+
+fun escapeXmlResValue(value: String): String =
+  value
+    .replace("&", "&amp;")
+    .replace("<", "&lt;")
+    .replace(">", "&gt;")
+    .replace("\"", "\\\"")
+    .replace("'", "\\'")
 
 val keystoreProperties = Properties().apply {
   val file = rootProject.file("keystore.properties")
@@ -52,6 +62,11 @@ android {
     versionName = "1.0.1"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+    val playStorePackageName = resolveEnvProp("PLAY_STORE_PACKAGE_NAME", applicationId.orEmpty())
+    val kofiUrl = resolveEnvProp("KOFI_URL", "")
+    resValue("string", "play_store_package_name", escapeXmlResValue(playStorePackageName))
+    resValue("string", "kofi_url", escapeXmlResValue(kofiUrl))
   }
 
   signingConfigs {
@@ -83,9 +98,9 @@ android {
       resValue("string", "app_name", "Directline")
       buildConfigField("String", "ENVIRONMENT", "\"prod\"")
 
-      val prodAppId = resolveAdmobProp("ADMOB_APP_ID", testAdmobAppId)
-      val prodBannerId = resolveAdmobProp("ADMOB_BANNER_AD_UNIT_ID", testAdmobBannerUnitId)
-      val prodInterstitialId = resolveAdmobProp("ADMOB_INTERSTITIAL_AD_UNIT_ID", testAdmobInterstitialUnitId)
+      val prodAppId = resolveEnvProp("ADMOB_APP_ID", testAdmobAppId)
+      val prodBannerId = resolveEnvProp("ADMOB_BANNER_AD_UNIT_ID", testAdmobBannerUnitId)
+      val prodInterstitialId = resolveEnvProp("ADMOB_INTERSTITIAL_AD_UNIT_ID", testAdmobInterstitialUnitId)
 
       manifestPlaceholders["admobAppId"] = prodAppId
       buildConfigField("String", "ADMOB_BANNER_AD_UNIT_ID", "\"$prodBannerId\"")
