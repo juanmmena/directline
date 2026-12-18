@@ -1,5 +1,6 @@
 package com.directline.feature.settings
 
+import androidx.lifecycle.viewModelScope
 import com.directline.R
 import com.directline.core.ui.UiText
 import com.directline.core.whatsapp.CountryCodeProvider
@@ -15,6 +16,7 @@ import com.directline.testing.FakePreferencesRepository
 import com.directline.testing.FakeTemplateRepository
 import com.directline.testing.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -32,7 +34,7 @@ class SettingsViewModelTest {
   val mainDispatcherRule = MainDispatcherRule()
 
   @Test
-  fun `setAppLockEnabled persists flag and emits localized feedback`() = runTest {
+  fun `setAppLockEnabled persists flag and emits localized feedback`() = runTest(mainDispatcherRule.dispatcher) {
     val prefsRepo = FakePreferencesRepository()
     val vm = SettingsViewModel(
       preferencesRepository = prefsRepo,
@@ -51,10 +53,11 @@ class SettingsViewModelTest {
     val effect = vm.effects.first() as SettingsUiEffect.ShowSnackbar
     assertEquals(UiText.Resource(R.string.settings_app_lock_enabled), effect.message)
     collectJob.cancel()
+    vm.viewModelScope.cancel()
   }
 
   @Test
-  fun `deleteAllLocalData clears history templates and resets preferences`() = runTest {
+  fun `deleteAllLocalData clears history templates and resets preferences`() = runTest(mainDispatcherRule.dispatcher) {
     val historyRepo = FakeHistoryRepository(
       listOf(
         InteractionHistory("h1", "+573001234567", "Hi", InteractionActionType.WHATSAPP_LAUNCH_ATTEMPT, 1L),
@@ -85,10 +88,11 @@ class SettingsViewModelTest {
     val effect = vm.effects.first() as SettingsUiEffect.ShowSnackbar
     assertEquals(UiText.Resource(R.string.msg_all_data_deleted), effect.message)
     collectJob.cancel()
+    vm.viewModelScope.cancel()
   }
 
   @Test
-  fun `markAppRated persists rated status in preferences repository`() = runTest {
+  fun `markAppRated persists rated status in preferences repository`() = runTest(mainDispatcherRule.dispatcher) {
     val prefsRepo = FakePreferencesRepository()
     val vm = SettingsViewModel(
       preferencesRepository = prefsRepo,
@@ -104,5 +108,6 @@ class SettingsViewModelTest {
 
     assertEquals(RatePromptStatus.RATED, prefsRepo.ratePromptState.status)
     assertTrue(prefsRepo.ratePromptState.lastPromptAtMillis > 0L)
+    vm.viewModelScope.cancel()
   }
 }

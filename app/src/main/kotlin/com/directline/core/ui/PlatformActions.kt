@@ -6,15 +6,13 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import com.directline.R
 
 /**
  * Centralized Android platform side-effect helpers so Composables stay pure
  * and free of deprecated LocalClipboardManager or raw Intent construction.
  */
 object PlatformActions {
-
-  const val KOFI_URL = "https://ko-fi.com/jmmena"
-  const val PLAY_STORE_PACKAGE_NAME = "com.juanmanuel.directline"
 
   fun copyToClipboard(context: Context, label: String, text: String) {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
@@ -64,6 +62,7 @@ object PlatformActions {
    * Returns true if an activity handled the intent, or false if none was found.
    */
   fun openExternalUrl(context: Context, url: String): Boolean {
+    if (url.isBlank()) return false
     val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
     return try {
       context.startActivity(intent)
@@ -79,8 +78,9 @@ object PlatformActions {
    */
   fun openPlayStoreListing(
     context: Context,
-    packageName: String = PLAY_STORE_PACKAGE_NAME,
+    packageName: String = context.getString(R.string.play_store_package_name),
   ): Boolean {
+    if (packageName.isBlank()) return false
     val marketIntent = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$packageName"))
     return try {
       context.startActivity(marketIntent)

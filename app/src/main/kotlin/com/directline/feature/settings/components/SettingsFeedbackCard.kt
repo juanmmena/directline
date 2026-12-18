@@ -46,6 +46,7 @@ internal fun SettingsFeedbackCard(
   onShowFeedback: (UiText) -> Unit,
 ) {
   val context = LocalContext.current
+  val kofiUrl = stringResource(R.string.kofi_url)
   val feedbackSubject = stringResource(
     R.string.settings_feedback_email_subject,
     BuildConfig.VERSION_NAME,
@@ -71,34 +72,38 @@ internal fun SettingsFeedbackCard(
         style = MaterialTheme.typography.titleMedium,
         modifier = Modifier.semantics { heading() },
       )
-      Text(
-        text = stringResource(R.string.settings_kofi_desc),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
-      Spacer(modifier = Modifier.height(DirectlineSpacing.xs))
-      Button(
-        onClick = {
-          val opened = PlatformActions.openExternalUrl(context, PlatformActions.KOFI_URL)
-          if (!opened) {
-            onShowFeedback(UiText.Resource(R.string.settings_no_browser_app))
-          }
-        },
-        shape = RoundedCornerShape(999.dp),
-        colors = ButtonDefaults.buttonColors(
-          containerColor = KofiContainerColor,
-          contentColor = KofiContentColor,
-        ),
-        modifier = Modifier
-          .fillMaxWidth()
-          .heightIn(min = 48.dp),
-      ) {
-        Icon(Icons.Default.LocalCafe, contentDescription = null)
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(stringResource(R.string.settings_kofi_button))
+      if (kofiUrl.isNotBlank()) {
+        Text(
+          text = stringResource(R.string.settings_kofi_desc),
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(modifier = Modifier.height(DirectlineSpacing.xs))
+        Button(
+          onClick = {
+            val opened = PlatformActions.openExternalUrl(context, kofiUrl)
+            if (!opened) {
+              onShowFeedback(UiText.Resource(R.string.settings_no_browser_app))
+            }
+          },
+          shape = RoundedCornerShape(999.dp),
+          colors = ButtonDefaults.buttonColors(
+            containerColor = KofiContainerColor,
+            contentColor = KofiContentColor,
+          ),
+          modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp),
+        ) {
+          Icon(Icons.Default.LocalCafe, contentDescription = null)
+          Spacer(modifier = Modifier.width(8.dp))
+          Text(stringResource(R.string.settings_kofi_button))
+        }
+        Spacer(modifier = Modifier.height(DirectlineSpacing.xs))
+        HorizontalDivider()
+      } else {
+        Spacer(modifier = Modifier.height(DirectlineSpacing.xs))
       }
-      Spacer(modifier = Modifier.height(DirectlineSpacing.xs))
-      HorizontalDivider()
       SettingsNavigationRow(
         icon = Icons.Default.StarRate,
         title = stringResource(R.string.settings_rate_app_title),
