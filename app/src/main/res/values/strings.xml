@@ -172,10 +172,20 @@
     <string name="legal_terms_liability_body">Directline is provided \"as is\" without warranties of any kind. Directline is not affiliated with WhatsApp LLC or Meta Platforms, Inc., and is not responsible for third-party services, messaging availability, or actions taken inside external apps.</string>
 
     <!-- Home Screen Widget -->
-    <string name="widget_description">Quickly start a WhatsApp chat or paste a copied number into Directline.</string>
+    <string name="widget_description">Switch WhatsApp clients, dial numbers on a built-in keypad, copy templates, or launch recent chats right from your home screen.</string>
     <string name="widget_subtitle">Quick WhatsApp Chat</string>
     <string name="widget_action_new_chat">New Chat</string>
     <string name="widget_action_paste">Paste Number</string>
+    <string name="widget_action_templates">Templates</string>
+    <string name="widget_action_chat">Chat</string>
+    <string name="widget_tab_keypad">Keypad</string>
+    <string name="widget_keypad_hint">Enter phone number…</string>
+    <string name="widget_recent_chats">Recent</string>
+    <string name="widget_recents_empty">Your recent chats will appear here for one-tap WhatsApp launch.</string>
+    <string name="widget_recents_locked">App Lock is active. Recent numbers are hidden for privacy.</string>
+    <string name="widget_templates_empty">No templates saved yet. Tap to create one in Directline.</string>
+    <string name="widget_templates_locked">App Lock is active. Templates are hidden for privacy.</string>
+    <string name="widget_template_copied">Template copied to clipboard.</string>
 
     <!-- Feedback & Validation Messages -->
     <string name="msg_shared_number_loaded">Shared number loaded for review. Verify the number and country before opening WhatsApp.</string>

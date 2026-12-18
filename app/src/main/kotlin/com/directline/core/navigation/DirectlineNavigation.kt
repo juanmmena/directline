@@ -80,6 +80,10 @@ enum class DirectlineTab(
 fun DirectlineApp(
   incomingSharedText: String?,
   onConsumeSharedText: () -> Unit,
+  incomingTemplateText: String? = null,
+  onConsumeIncomingTemplate: () -> Unit = {},
+  pendingTab: DirectlineTab? = null,
+  onConsumePendingTab: () -> Unit = {},
   onBeforeWhatsAppLaunch: (proceed: () -> Unit) -> Unit,
 ) {
   val navController = rememberNavController()
@@ -111,6 +115,21 @@ fun DirectlineApp(
   LaunchedEffect(incomingSharedText) {
     if (!incomingSharedText.isNullOrBlank()) {
       navigateToTab(DirectlineTab.HOME)
+    }
+  }
+
+  LaunchedEffect(incomingTemplateText) {
+    if (!incomingTemplateText.isNullOrBlank()) {
+      pendingTemplateMessage = incomingTemplateText
+      onConsumeIncomingTemplate()
+      navigateToTab(DirectlineTab.HOME)
+    }
+  }
+
+  LaunchedEffect(pendingTab) {
+    if (pendingTab != null) {
+      navigateToTab(pendingTab)
+      onConsumePendingTab()
     }
   }
 
