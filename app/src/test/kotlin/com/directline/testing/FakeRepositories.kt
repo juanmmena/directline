@@ -4,6 +4,8 @@ import com.directline.domain.model.AppLanguage
 import com.directline.domain.model.InteractionActionType
 import com.directline.domain.model.InteractionHistory
 import com.directline.domain.model.MessageTemplate
+import com.directline.domain.model.RatePromptState
+import com.directline.domain.model.RatePromptStatus
 import com.directline.domain.model.TemplateCategory
 import com.directline.domain.model.ThemeMode
 import com.directline.domain.model.UserPreferences
@@ -127,6 +129,7 @@ class FakePreferencesRepository(
 ) : PreferencesRepository {
 
   private val prefs = MutableStateFlow(initial)
+  var ratePromptState = RatePromptState()
 
   override fun observePreferences(): Flow<UserPreferences> = prefs
 
@@ -154,7 +157,25 @@ class FakePreferencesRepository(
     prefs.update { it.copy(appLockEnabled = enabled) }
   }
 
+  override suspend fun recordAppLaunch(nowMillis: Long): RatePromptState {
+    val firstOpen = if (ratePromptState.firstOpenAtMillis == 0L) nowMillis else ratePromptState.firstOpenAtMillis
+    ratePromptState = ratePromptState.copy(
+      firstOpenAtMillis = firstOpen,
+      launchCount = ratePromptState.launchCount + 1,
+    )
+    return ratePromptState
+  }
+
+  override suspend fun markRatePromptShown(nowMillis: Long) {
+    ratePromptState = ratePromptState.copy(lastPromptAtMillis = nowMillis)
+  }
+
+  override suspend fun setRatePromptStatus(status: RatePromptStatus, nowMillis: Long) {
+    ratePromptState = ratePromptState.copy(status = status, lastPromptAtMillis = nowMillis)
+  }
+
   override suspend fun resetPreferences() {
     prefs.value = UserPreferences()
+    ratePromptState = RatePromptState()
   }
 }

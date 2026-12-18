@@ -21,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -35,14 +36,19 @@ import com.directline.core.ads.InterstitialAdManager
 import com.directline.core.designsystem.DirectlineTheme
 import com.directline.core.designsystem.resolveDarkTheme
 import com.directline.core.navigation.DirectlineApp
+import com.directline.core.rating.RateAppDialog
+import com.directline.core.rating.RatePromptPolicy
 import com.directline.core.security.AppLockAuthenticator
 import com.directline.core.security.AppLockScreen
+import com.directline.core.ui.PlatformActions
 import com.directline.domain.model.AppLanguage
+import com.directline.domain.model.RatePromptStatus
 import com.directline.domain.model.UserPreferences
 import com.directline.domain.repository.PreferencesRepository
 import com.directline.widget.DirectlineWidgetProvider
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import java.util.Locale
 import javax.inject.Inject
 
@@ -73,6 +79,20 @@ class MainActivity : FragmentActivity() {
       var initialLockEvaluated by rememberSaveable { mutableStateOf(false) }
       var isLocked by rememberSaveable { mutableStateOf(false) }
       var lockError by remember { mutableStateOf<String?>(null) }
+      var launchRecorded by rememberSaveable { mutableStateOf(false) }
+      var showRateDialog by rememberSaveable { mutableStateOf(false) }
+      val coroutineScope = rememberCoroutineScope()
+
+      LaunchedEffect(Unit) {
+        if (!launchRecorded) {
+          launchRecorded = true
+          val now = System.currentTimeMillis()
+          val rateState = preferencesRepository.recordAppLaunch(now)
+          if (RatePromptPolicy.shouldShowPrompt(rateState, now)) {
+            showRateDialog = true
+          }
+        }
+      }
 
       LaunchedEffect(loadedPrefs?.appLockEnabled) {
         val currentPrefs = loadedPrefs ?: return@LaunchedEffect
@@ -200,6 +220,35 @@ class MainActivity : FragmentActivity() {
                     )
                   },
                 )
+                if (showRateDialog) {
+                  RateAppDialog(
+                    onRateNow = {
+                      showRateDialog = false
+                      PlatformActions.openPlayStoreListing(this@MainActivity)
+                      coroutineScope.launch {
+                        preferencesRepository.setRatePromptStatus(
+                          status = RatePromptStatus.RATED,
+                          nowMillis = System.currentTimeMillis(),
+                        )
+                      }
+                    },
+                    onRemindLater = {
+                      showRateDialog = false
+                      coroutineScope.launch {
+                        preferencesRepository.markRatePromptShown(System.currentTimeMillis())
+                      }
+                    },
+                    onNeverAskAgain = {
+                      showRateDialog = false
+                      coroutineScope.launch {
+                        preferencesRepository.setRatePromptStatus(
+                          status = RatePromptStatus.OPTED_OUT,
+                          nowMillis = System.currentTimeMillis(),
+                        )
+                      }
+                    },
+                  )
+                }
               }
             }
           }

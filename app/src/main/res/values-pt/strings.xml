@@ -122,12 +122,24 @@
     <string name="app_lock_prompt_subtitle">Confirme sua identidade para acessar o Directline</string>
     <string name="app_lock_verify_enable_subtitle">Confirme sua identidade para ativar o bloqueio</string>
     <string name="app_lock_verify_disable_subtitle">Confirme sua identidade para desativar o bloqueio</string>
-    <string name="settings_feedback_section">Comentários e sugestões</string>
+    <string name="settings_feedback_section">Apoio e comentários</string>
+    <string name="settings_kofi_desc">O Directline é um projeto independente. Se ele economiza seu tempo, você pode apoiar o desenvolvimento no Ko-fi.</string>
+    <string name="settings_kofi_button">Apoiar no Ko-fi</string>
+    <string name="settings_rate_app_title">Avaliar no Google Play</string>
+    <string name="settings_rate_app_subtitle">Deixe uma avaliação para ajudar outras pessoas a descobrir o Directline</string>
+    <string name="settings_no_browser_app">Nenhum navegador encontrado para abrir este link.</string>
     <string name="settings_feedback_title">Enviar comentários ou sugestões</string>
     <string name="settings_feedback_subtitle">Compartilhe recomendações, ideias ou relate um problema por e-mail</string>
     <string name="settings_feedback_email_subject">Feedback do Directline (v%1$s)</string>
     <string name="settings_feedback_email_body">Olá,\n\nGostaria de compartilhar o seguinte comentário ou sugestão sobre o Directline:\n\n</string>
     <string name="settings_feedback_no_email_app">Nenhum app de e-mail encontrado. E-mail copiado: juanmamena2005@gmail.com</string>
+
+    <!-- Play Store Rating Reminder -->
+    <string name="rate_dialog_title">Curtindo o Directline?</string>
+    <string name="rate_dialog_body">Se o Directline ajuda você a iniciar conversas no WhatsApp mais rápido, uma avaliação no Google Play ajuda muito o projeto.</string>
+    <string name="rate_dialog_rate_now">Avaliar no Google Play</string>
+    <string name="rate_dialog_later">Lembrar depois</string>
+    <string name="rate_dialog_no_thanks">Não, obrigado</string>
 
     <!-- Legal Sheets: About -->
     <string name="legal_about_what_title">O que o Directline faz</string>

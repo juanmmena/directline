@@ -2,6 +2,8 @@ package com.directline.data.repository
 
 import com.directline.core.datastore.UserPreferencesDataStore
 import com.directline.domain.model.AppLanguage
+import com.directline.domain.model.RatePromptState
+import com.directline.domain.model.RatePromptStatus
 import com.directline.domain.model.ThemeMode
 import com.directline.domain.model.UserPreferences
 import com.directline.domain.model.WhatsAppClient
@@ -31,6 +33,15 @@ class PreferencesRepositoryImpl @Inject constructor(
 
   override suspend fun setAppLockEnabled(enabled: Boolean) =
     dataStore.setAppLockEnabled(enabled)
+
+  override suspend fun recordAppLaunch(nowMillis: Long): RatePromptState =
+    dataStore.recordAppLaunch(nowMillis)
+
+  override suspend fun markRatePromptShown(nowMillis: Long) =
+    dataStore.markRatePromptShown(nowMillis)
+
+  override suspend fun setRatePromptStatus(status: RatePromptStatus, nowMillis: Long) =
+    dataStore.setRatePromptStatus(status, nowMillis)
 
   override suspend fun resetPreferences() = dataStore.resetPreferences()
 }

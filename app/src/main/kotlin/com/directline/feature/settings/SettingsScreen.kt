@@ -471,9 +471,10 @@ fun SettingsScreen(
           }
         }
 
-        // 5. Feedback & Suggestions Card
+        // 5. Support & Feedback Card
         item(key = "feedback_card") {
           SettingsFeedbackCard(
+            onRateAppOpened = { viewModel.onAction(SettingsUiAction.MarkAppRated) },
             onShowFeedback = { msg -> viewModel.onAction(SettingsUiAction.ShowFeedback(msg)) },
           )
         }

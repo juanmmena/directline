@@ -122,12 +122,24 @@
     <string name="app_lock_prompt_subtitle">Confirma tu identidad para acceder a Directline</string>
     <string name="app_lock_verify_enable_subtitle">Confirma tu identidad para activar el bloqueo</string>
     <string name="app_lock_verify_disable_subtitle">Confirma tu identidad para desactivar el bloqueo</string>
-    <string name="settings_feedback_section">Comentarios y sugerencias</string>
+    <string name="settings_feedback_section">Apoyo y comentarios</string>
+    <string name="settings_kofi_desc">Directline es un proyecto independiente. Si te resulta útil, puedes apoyar su desarrollo en Ko-fi.</string>
+    <string name="settings_kofi_button">Apoyar en Ko-fi</string>
+    <string name="settings_rate_app_title">Calificar en Google Play</string>
+    <string name="settings_rate_app_subtitle">Deja una reseña para ayudar a otros a descubrir Directline</string>
+    <string name="settings_no_browser_app">No se encontró un navegador para abrir este enlace.</string>
     <string name="settings_feedback_title">Enviar comentarios o sugerencias</string>
     <string name="settings_feedback_subtitle">Comparte recomendaciones, ideas o reporta un problema por correo</string>
     <string name="settings_feedback_email_subject">Comentarios sobre Directline (v%1$s)</string>
     <string name="settings_feedback_email_body">Hola,\n\nMe gustaría compartir el siguiente comentario o sugerencia sobre Directline:\n\n</string>
     <string name="settings_feedback_no_email_app">No se encontró una app de correo. Correo copiado: juanmamena2005@gmail.com</string>
+
+    <!-- Play Store Rating Reminder -->
+    <string name="rate_dialog_title">¿Te gusta Directline?</string>
+    <string name="rate_dialog_body">Si Directline te ayuda a iniciar chats de WhatsApp más rápido, una calificación en Google Play nos ayuda muchísimo.</string>
+    <string name="rate_dialog_rate_now">Calificar en Google Play</string>
+    <string name="rate_dialog_later">Recordarme luego</string>
+    <string name="rate_dialog_no_thanks">No, gracias</string>
 
     <!-- Legal Sheets: About -->
     <string name="legal_about_what_title">Qué hace Directline</string>

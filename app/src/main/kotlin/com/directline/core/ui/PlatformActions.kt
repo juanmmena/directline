@@ -13,6 +13,9 @@ import android.net.Uri
  */
 object PlatformActions {
 
+  const val KOFI_URL = "https://ko-fi.com/jmmena"
+  const val PLAY_STORE_PACKAGE_NAME = "com.juanmanuel.directline"
+
   fun copyToClipboard(context: Context, label: String, text: String) {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
     clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
@@ -53,6 +56,37 @@ object PlatformActions {
     } catch (_: ActivityNotFoundException) {
       copyToClipboard(context, "Directline Email", recipient)
       false
+    }
+  }
+
+  /**
+   * Opens an external web URL in the user's browser or matching app.
+   * Returns true if an activity handled the intent, or false if none was found.
+   */
+  fun openExternalUrl(context: Context, url: String): Boolean {
+    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+    return try {
+      context.startActivity(intent)
+      true
+    } catch (_: ActivityNotFoundException) {
+      false
+    }
+  }
+
+  /**
+   * Opens Directline's Google Play Store listing, falling back to the Play Store web URL
+   * if the Google Play app is not installed on the device.
+   */
+  fun openPlayStoreListing(
+    context: Context,
+    packageName: String = PLAY_STORE_PACKAGE_NAME,
+  ): Boolean {
+    val marketIntent = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$packageName"))
+    return try {
+      context.startActivity(marketIntent)
+      true
+    } catch (_: ActivityNotFoundException) {
+      openExternalUrl(context, "https://play.google.com/store/apps/details?id=$packageName")
     }
   }
 }

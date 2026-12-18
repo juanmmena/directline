@@ -122,12 +122,24 @@
     <string name="app_lock_prompt_subtitle">Confirm your identity to access Directline</string>
     <string name="app_lock_verify_enable_subtitle">Confirm your identity to enable App Lock</string>
     <string name="app_lock_verify_disable_subtitle">Confirm your identity to disable App Lock</string>
-    <string name="settings_feedback_section">Feedback &amp; Suggestions</string>
+    <string name="settings_feedback_section">Support &amp; Feedback</string>
+    <string name="settings_kofi_desc">Directline is built independently. If it saves you time, you can support its development on Ko-fi.</string>
+    <string name="settings_kofi_button">Support on Ko-fi</string>
+    <string name="settings_rate_app_title">Rate on Google Play</string>
+    <string name="settings_rate_app_subtitle">Leave a rating to help others discover Directline</string>
+    <string name="settings_no_browser_app">No browser app found to open this link.</string>
     <string name="settings_feedback_title">Send feedback or comments</string>
     <string name="settings_feedback_subtitle">Share recommendations, ideas, or report an issue by email</string>
     <string name="settings_feedback_email_subject">Directline Feedback (v%1$s)</string>
     <string name="settings_feedback_email_body">Hi,\n\nI\'d like to share the following comment or suggestion about Directline:\n\n</string>
     <string name="settings_feedback_no_email_app">No email app found. Email copied: juanmamena2005@gmail.com</string>
+
+    <!-- Play Store Rating Reminder -->
+    <string name="rate_dialog_title">Enjoying Directline?</string>
+    <string name="rate_dialog_body">If Directline helps you start WhatsApp chats faster, a quick rating on Google Play really helps support the app.</string>
+    <string name="rate_dialog_rate_now">Rate on Google Play</string>
+    <string name="rate_dialog_later">Remind me later</string>
+    <string name="rate_dialog_no_thanks">No thanks</string>
 
     <!-- Legal Sheets: About -->
     <string name="legal_about_what_title">What Directline does</string>

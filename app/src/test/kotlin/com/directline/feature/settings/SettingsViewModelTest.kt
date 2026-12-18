@@ -7,6 +7,7 @@ import com.directline.domain.model.AppLanguage
 import com.directline.domain.model.InteractionActionType
 import com.directline.domain.model.InteractionHistory
 import com.directline.domain.model.MessageTemplate
+import com.directline.domain.model.RatePromptStatus
 import com.directline.domain.model.ThemeMode
 import com.directline.domain.usecase.DeleteAllLocalDataUseCase
 import com.directline.testing.FakeHistoryRepository
@@ -84,5 +85,24 @@ class SettingsViewModelTest {
     val effect = vm.effects.first() as SettingsUiEffect.ShowSnackbar
     assertEquals(UiText.Resource(R.string.msg_all_data_deleted), effect.message)
     collectJob.cancel()
+  }
+
+  @Test
+  fun `markAppRated persists rated status in preferences repository`() = runTest {
+    val prefsRepo = FakePreferencesRepository()
+    val vm = SettingsViewModel(
+      preferencesRepository = prefsRepo,
+      deleteAllLocalDataUseCase = DeleteAllLocalDataUseCase(
+        FakeHistoryRepository(),
+        FakeTemplateRepository(),
+        prefsRepo,
+      ),
+      countryCodeProvider = CountryCodeProvider(),
+    )
+
+    vm.onAction(SettingsUiAction.MarkAppRated)
+
+    assertEquals(RatePromptStatus.RATED, prefsRepo.ratePromptState.status)
+    assertTrue(prefsRepo.ratePromptState.lastPromptAtMillis > 0L)
   }
 }

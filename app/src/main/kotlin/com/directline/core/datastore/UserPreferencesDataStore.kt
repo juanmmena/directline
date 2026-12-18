@@ -5,9 +5,13 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.directline.domain.model.AppLanguage
+import com.directline.domain.model.RatePromptState
+import com.directline.domain.model.RatePromptStatus
 import com.directline.domain.model.ThemeMode
 import com.directline.domain.model.UserPreferences
 import com.directline.domain.model.WhatsAppClient
@@ -34,6 +38,10 @@ class UserPreferencesDataStore @Inject constructor(
     val DEFAULT_MESSAGE_PREFIX = stringPreferencesKey("default_message_prefix")
     val APP_LOCK_ENABLED = booleanPreferencesKey("app_lock_enabled")
     val TEMPLATES_SEEDED_V3 = booleanPreferencesKey("templates_seeded_v3")
+    val RATE_FIRST_OPEN_AT_MS = longPreferencesKey("rate_first_open_at_ms")
+    val RATE_LAUNCH_COUNT = intPreferencesKey("rate_launch_count")
+    val RATE_LAST_PROMPT_AT_MS = longPreferencesKey("rate_last_prompt_at_ms")
+    val RATE_PROMPT_STATUS = stringPreferencesKey("rate_prompt_status")
   }
 
   val preferences: Flow<UserPreferences> = context.userPreferencesDataStore.data.map { prefs ->
@@ -99,6 +107,42 @@ class UserPreferencesDataStore @Inject constructor(
   suspend fun setAppLockEnabled(enabled: Boolean) {
     context.userPreferencesDataStore.edit { prefs ->
       prefs[Keys.APP_LOCK_ENABLED] = enabled
+    }
+  }
+
+  suspend fun recordAppLaunch(nowMillis: Long): RatePromptState {
+    var updated = RatePromptState()
+    context.userPreferencesDataStore.edit { prefs ->
+      val firstOpen = prefs[Keys.RATE_FIRST_OPEN_AT_MS] ?: nowMillis
+      val launchCount = (prefs[Keys.RATE_LAUNCH_COUNT] ?: 0) + 1
+      val lastPrompt = prefs[Keys.RATE_LAST_PROMPT_AT_MS] ?: 0L
+      val status = prefs[Keys.RATE_PROMPT_STATUS]?.let { raw ->
+        RatePromptStatus.entries.firstOrNull { it.name == raw }
+      } ?: RatePromptStatus.PENDING
+
+      prefs[Keys.RATE_FIRST_OPEN_AT_MS] = firstOpen
+      prefs[Keys.RATE_LAUNCH_COUNT] = launchCount
+
+      updated = RatePromptState(
+        firstOpenAtMillis = firstOpen,
+        launchCount = launchCount,
+        lastPromptAtMillis = lastPrompt,
+        status = status,
+      )
+    }
+    return updated
+  }
+
+  suspend fun markRatePromptShown(nowMillis: Long) {
+    context.userPreferencesDataStore.edit { prefs ->
+      prefs[Keys.RATE_LAST_PROMPT_AT_MS] = nowMillis
+    }
+  }
+
+  suspend fun setRatePromptStatus(status: RatePromptStatus, nowMillis: Long) {
+    context.userPreferencesDataStore.edit { prefs ->
+      prefs[Keys.RATE_PROMPT_STATUS] = status.name
+      prefs[Keys.RATE_LAST_PROMPT_AT_MS] = nowMillis
     }
   }
 
