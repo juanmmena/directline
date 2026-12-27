@@ -180,6 +180,8 @@
     <string name="widget_action_chat">Chat</string>
     <string name="widget_tab_keypad">Teclado</string>
     <string name="widget_keypad_hint">Ingresa un número…</string>
+    <string name="widget_keypad_cursor_left">Mover cursor a la izquierda</string>
+    <string name="widget_keypad_cursor_right">Mover cursor a la derecha</string>
     <string name="widget_recent_chats">Recientes</string>
     <string name="widget_recents_empty">Tus chats recientes aparecerán aquí para abrir WhatsApp en un toque.</string>
     <string name="widget_recents_locked">El bloqueo de la app está activo. Los números recientes están ocultos por privacidad.</string>

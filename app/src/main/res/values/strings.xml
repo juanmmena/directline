@@ -180,6 +180,8 @@
     <string name="widget_action_chat">Chat</string>
     <string name="widget_tab_keypad">Keypad</string>
     <string name="widget_keypad_hint">Enter phone number…</string>
+    <string name="widget_keypad_cursor_left">Move cursor left</string>
+    <string name="widget_keypad_cursor_right">Move cursor right</string>
     <string name="widget_recent_chats">Recent</string>
     <string name="widget_recents_empty">Your recent chats will appear here for one-tap WhatsApp launch.</string>
     <string name="widget_recents_locked">App Lock is active. Recent numbers are hidden for privacy.</string>
