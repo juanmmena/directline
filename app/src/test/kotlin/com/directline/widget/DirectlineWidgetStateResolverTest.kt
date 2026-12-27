@@ -145,4 +145,50 @@ class DirectlineWidgetStateResolverTest {
     )
     assertEquals(3, state.templateItems.size)
   }
+
+  @Test
+  fun `keypad cursor is clamped and visible char capacity scales with width and font scale`() {
+    val state = DirectlineWidgetStateResolver.resolve(
+      defaultClient = WhatsAppClient.WHATSAPP,
+      activeTab = WidgetTab.KEYPAD,
+      appLockEnabled = false,
+      recentHistory = emptyList(),
+      templates = emptyList(),
+      keypadInput = "+57300123",
+      keypadCursor = 99,
+      minHeightDp = 240,
+      minWidthDp = 180,
+      fontScale = 1.0f,
+    )
+
+    assertEquals(9, state.keypadCursor)
+    assertTrue(state.keypadMaxVisibleChars >= DirectlineWidgetStateResolver.MIN_VISIBLE_KEYPAD_CHARS)
+    assertTrue(state.keypadMaxVisibleChars < WidgetKeypadEditor.MAX_LENGTH)
+
+    val wideState = DirectlineWidgetStateResolver.resolve(
+      defaultClient = WhatsAppClient.WHATSAPP,
+      activeTab = WidgetTab.KEYPAD,
+      appLockEnabled = false,
+      recentHistory = emptyList(),
+      templates = emptyList(),
+      keypadInput = "+57300123",
+      keypadCursor = 4,
+      minHeightDp = 240,
+      minWidthDp = 340,
+      fontScale = 1.0f,
+    )
+
+    assertEquals(4, wideState.keypadCursor)
+    assertTrue(wideState.keypadMaxVisibleChars > state.keypadMaxVisibleChars)
+
+    val largeFontChars = DirectlineWidgetStateResolver.maxVisibleKeypadCharsForWidth(
+      minWidthDp = 250,
+      fontScale = 1.5f,
+    )
+    val normalFontChars = DirectlineWidgetStateResolver.maxVisibleKeypadCharsForWidth(
+      minWidthDp = 250,
+      fontScale = 1.0f,
+    )
+    assertTrue(largeFontChars < normalFontChars)
+  }
 }

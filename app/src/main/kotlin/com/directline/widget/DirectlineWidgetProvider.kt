@@ -59,7 +59,7 @@ class DirectlineWidgetProvider : AppWidgetProvider() {
 
       BROADCAST_KEYPAD_CHAR -> {
         val ch = intent.getStringExtra(EXTRA_KEY_CHAR) ?: return
-        DirectlineWidgetStateStore(context).appendKeypadChar(ch)
+        DirectlineWidgetStateStore(context).insertKeypadChar(ch)
         refreshAllWidgets(context)
       }
 
@@ -71,6 +71,32 @@ class DirectlineWidgetProvider : AppWidgetProvider() {
       BROADCAST_KEYPAD_CLEAR -> {
         DirectlineWidgetStateStore(context).clearKeypad()
         refreshAllWidgets(context)
+      }
+
+      BROADCAST_KEYPAD_CURSOR_LEFT -> {
+        DirectlineWidgetStateStore(context).moveCursorLeft()
+        refreshAllWidgets(context)
+      }
+
+      BROADCAST_KEYPAD_CURSOR_RIGHT -> {
+        DirectlineWidgetStateStore(context).moveCursorRight()
+        refreshAllWidgets(context)
+      }
+
+      BROADCAST_KEYPAD_TAP_CHAR -> {
+        val charIndex = intent.getIntExtra(EXTRA_CHAR_INDEX, -1)
+        if (charIndex >= 0) {
+          DirectlineWidgetStateStore(context).tapKeypadCharacter(charIndex)
+          refreshAllWidgets(context)
+        }
+      }
+
+      BROADCAST_KEYPAD_SET_CURSOR -> {
+        val cursorIndex = intent.getIntExtra(EXTRA_CURSOR_INDEX, -1)
+        if (cursorIndex >= 0) {
+          DirectlineWidgetStateStore(context).setKeypadCursor(cursorIndex)
+          refreshAllWidgets(context)
+        }
       }
 
       BROADCAST_COPY_TEMPLATE -> {
@@ -194,7 +220,7 @@ class DirectlineWidgetProvider : AppWidgetProvider() {
     val prefs = entryPoint.userPreferencesDataStore().preferences.first()
     val stateStore = DirectlineWidgetStateStore(appContext)
     val activeTab = stateStore.getActiveTab()
-    val keypadInput = stateStore.getKeypadInput()
+    val keypadState = stateStore.getKeypadState()
 
     val recentHistory = if (prefs.appLockEnabled) {
       emptyList()
@@ -213,18 +239,23 @@ class DirectlineWidgetProvider : AppWidgetProvider() {
     }
 
     val localizedContext = appContext.createLocalizedContext(prefs.appLanguage)
+    val fontScale = appContext.resources.configuration.fontScale
 
     appWidgetIds.forEach { widgetId ->
       val options = appWidgetManager.getAppWidgetOptions(widgetId)
       val minHeightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
+      val minWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
       val renderState = DirectlineWidgetStateResolver.resolve(
         defaultClient = prefs.defaultClient,
         activeTab = activeTab,
         appLockEnabled = prefs.appLockEnabled,
         recentHistory = recentHistory,
         templates = templates,
-        keypadInput = keypadInput,
+        keypadInput = keypadState.text,
+        keypadCursor = keypadState.cursor,
         minHeightDp = minHeightDp,
+        minWidthDp = minWidthDp,
+        fontScale = fontScale,
       )
       val views = buildRemoteViews(appContext, localizedContext, renderState)
       appWidgetManager.updateAppWidget(widgetId, views)
@@ -479,22 +510,105 @@ class DirectlineWidgetProvider : AppWidgetProvider() {
     state: DirectlineWidgetRenderState,
   ) {
     val hasInput = state.keypadInput.isNotEmpty()
-    views.setTextViewText(
-      R.id.widget_keypad_display,
-      if (hasInput) state.keypadInput else localizedContext.getString(R.string.widget_keypad_hint),
-    )
-    views.setTextColor(
-      R.id.widget_keypad_display,
-      ContextCompat.getColor(
-        context,
-        if (hasInput) R.color.widget_on_surface else R.color.widget_on_surface_variant,
-      ),
-    )
-    views.setViewVisibility(R.id.widget_keypad_clear, if (hasInput) View.VISIBLE else View.INVISIBLE)
-    views.setOnClickPendingIntent(
-      R.id.widget_keypad_clear,
-      createBroadcastIntent(context, BROADCAST_KEYPAD_CLEAR, REQUEST_KEYPAD_CLEAR),
-    )
+    views.removeAllViews(R.id.widget_keypad_chars_container)
+
+    if (!hasInput) {
+      views.setViewVisibility(R.id.widget_keypad_display, View.VISIBLE)
+      views.setTextViewText(
+        R.id.widget_keypad_display,
+        localizedContext.getString(R.string.widget_keypad_hint),
+      )
+      views.setViewVisibility(R.id.widget_keypad_display_active, View.GONE)
+      views.setViewVisibility(R.id.widget_keypad_cursor_left, View.GONE)
+      views.setViewVisibility(R.id.widget_keypad_cursor_right, View.GONE)
+      views.setViewVisibility(R.id.widget_keypad_clear, View.GONE)
+    } else {
+      views.setViewVisibility(R.id.widget_keypad_display, View.GONE)
+      views.setViewVisibility(R.id.widget_keypad_display_active, View.VISIBLE)
+      views.setViewVisibility(R.id.widget_keypad_cursor_left, View.VISIBLE)
+      views.setViewVisibility(R.id.widget_keypad_cursor_right, View.VISIBLE)
+      views.setViewVisibility(R.id.widget_keypad_clear, View.VISIBLE)
+
+      views.setTextColor(
+        R.id.widget_keypad_cursor_left,
+        ContextCompat.getColor(
+          context,
+          if (state.keypadCursor > 0) R.color.widget_primary else R.color.widget_border,
+        ),
+      )
+      views.setTextColor(
+        R.id.widget_keypad_cursor_right,
+        ContextCompat.getColor(
+          context,
+          if (state.keypadCursor < state.keypadInput.length) R.color.widget_primary else R.color.widget_border,
+        ),
+      )
+      views.setOnClickPendingIntent(
+        R.id.widget_keypad_cursor_left,
+        createBroadcastIntent(context, BROADCAST_KEYPAD_CURSOR_LEFT, REQUEST_KEYPAD_CURSOR_LEFT),
+      )
+      views.setOnClickPendingIntent(
+        R.id.widget_keypad_cursor_right,
+        createBroadcastIntent(context, BROADCAST_KEYPAD_CURSOR_RIGHT, REQUEST_KEYPAD_CURSOR_RIGHT),
+      )
+      views.setOnClickPendingIntent(
+        R.id.widget_keypad_clear,
+        createBroadcastIntent(context, BROADCAST_KEYPAD_CLEAR, REQUEST_KEYPAD_CLEAR),
+      )
+      views.setOnClickPendingIntent(
+        R.id.widget_keypad_display_tail,
+        createSetCursorIntent(context, state.keypadInput.length, REQUEST_KEYPAD_CURSOR_TAIL),
+      )
+
+      val keypadState = WidgetKeypadState(state.keypadInput, state.keypadCursor)
+      val window = WidgetKeypadEditor.visibleWindow(keypadState, state.keypadMaxVisibleChars)
+
+      if (window.hasLeadingOverflow) {
+        views.addView(
+          R.id.widget_keypad_chars_container,
+          createOverflowTokenView(
+            context = context,
+            targetCursor = (window.startIndex - 1).coerceAtLeast(0),
+            requestCode = REQUEST_KEYPAD_CURSOR_OVERFLOW_LEFT,
+          ),
+        )
+      }
+
+      for (index in window.startIndex until window.endIndex) {
+        if (state.keypadCursor == index) {
+          views.addView(
+            R.id.widget_keypad_chars_container,
+            RemoteViews(context.packageName, R.layout.widget_keypad_cursor),
+          )
+        }
+        val charView = RemoteViews(context.packageName, R.layout.widget_keypad_char).apply {
+          setTextViewText(R.id.widget_keypad_char, state.keypadInput[index].toString())
+          setOnClickPendingIntent(
+            R.id.widget_keypad_char,
+            createTapCharIntent(context, index),
+          )
+        }
+        views.addView(R.id.widget_keypad_chars_container, charView)
+      }
+
+      if (state.keypadCursor == window.endIndex) {
+        views.addView(
+          R.id.widget_keypad_chars_container,
+          RemoteViews(context.packageName, R.layout.widget_keypad_cursor),
+        )
+      }
+
+      if (window.hasTrailingOverflow) {
+        views.addView(
+          R.id.widget_keypad_chars_container,
+          createOverflowTokenView(
+            context = context,
+            targetCursor = (window.endIndex + 1).coerceAtMost(state.keypadInput.length),
+            requestCode = REQUEST_KEYPAD_CURSOR_OVERFLOW_RIGHT,
+          ),
+        )
+      }
+    }
 
     KEYPAD_KEYS.forEachIndexed { index, (viewId, char) ->
       val intent = Intent(context, DirectlineWidgetProvider::class.java).apply {
@@ -528,6 +642,55 @@ class DirectlineWidgetProvider : AppWidgetProvider() {
     views.setOnClickPendingIntent(
       R.id.widget_keypad_launch,
       createKeypadLaunchIntent(context),
+    )
+  }
+
+  private fun createOverflowTokenView(
+    context: Context,
+    targetCursor: Int,
+    requestCode: Int,
+  ): RemoteViews = RemoteViews(context.packageName, R.layout.widget_keypad_char).apply {
+    setTextViewText(R.id.widget_keypad_char, "…")
+    setTextColor(
+      R.id.widget_keypad_char,
+      ContextCompat.getColor(context, R.color.widget_on_surface_variant),
+    )
+    setOnClickPendingIntent(
+      R.id.widget_keypad_char,
+      createSetCursorIntent(context, targetCursor, requestCode),
+    )
+  }
+
+  private fun createTapCharIntent(
+    context: Context,
+    charIndex: Int,
+  ): PendingIntent {
+    val intent = Intent(context, DirectlineWidgetProvider::class.java).apply {
+      action = BROADCAST_KEYPAD_TAP_CHAR
+      putExtra(EXTRA_CHAR_INDEX, charIndex)
+    }
+    return PendingIntent.getBroadcast(
+      context,
+      REQUEST_KEYPAD_TAP_CHAR_BASE + charIndex,
+      intent,
+      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+  }
+
+  private fun createSetCursorIntent(
+    context: Context,
+    cursorIndex: Int,
+    requestCode: Int,
+  ): PendingIntent {
+    val intent = Intent(context, DirectlineWidgetProvider::class.java).apply {
+      action = BROADCAST_KEYPAD_SET_CURSOR
+      putExtra(EXTRA_CURSOR_INDEX, cursorIndex)
+    }
+    return PendingIntent.getBroadcast(
+      context,
+      requestCode,
+      intent,
+      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
   }
 
@@ -688,10 +851,16 @@ class DirectlineWidgetProvider : AppWidgetProvider() {
     private const val BROADCAST_KEYPAD_CHAR = "com.directline.widget.ACTION_KEYPAD_CHAR"
     private const val BROADCAST_KEYPAD_BACKSPACE = "com.directline.widget.ACTION_KEYPAD_BACKSPACE"
     private const val BROADCAST_KEYPAD_CLEAR = "com.directline.widget.ACTION_KEYPAD_CLEAR"
+    private const val BROADCAST_KEYPAD_CURSOR_LEFT = "com.directline.widget.ACTION_KEYPAD_CURSOR_LEFT"
+    private const val BROADCAST_KEYPAD_CURSOR_RIGHT = "com.directline.widget.ACTION_KEYPAD_CURSOR_RIGHT"
+    private const val BROADCAST_KEYPAD_TAP_CHAR = "com.directline.widget.ACTION_KEYPAD_TAP_CHAR"
+    private const val BROADCAST_KEYPAD_SET_CURSOR = "com.directline.widget.ACTION_KEYPAD_SET_CURSOR"
     private const val BROADCAST_COPY_TEMPLATE = "com.directline.widget.ACTION_COPY_TEMPLATE"
 
     private const val EXTRA_TAB = "com.directline.extra.WIDGET_TAB"
     private const val EXTRA_KEY_CHAR = "com.directline.extra.KEY_CHAR"
+    private const val EXTRA_CHAR_INDEX = "com.directline.extra.CHAR_INDEX"
+    private const val EXTRA_CURSOR_INDEX = "com.directline.extra.CURSOR_INDEX"
 
     private const val REQUEST_NEW_CHAT = 1001
     private const val REQUEST_PASTE_NUMBER = 1002
@@ -703,11 +872,17 @@ class DirectlineWidgetProvider : AppWidgetProvider() {
     private const val REQUEST_KEYPAD_BACKSPACE = 1008
     private const val REQUEST_KEYPAD_CLEAR = 1009
     private const val REQUEST_KEYPAD_LAUNCH = 1010
+    private const val REQUEST_KEYPAD_CURSOR_LEFT = 1011
+    private const val REQUEST_KEYPAD_CURSOR_RIGHT = 1012
+    private const val REQUEST_KEYPAD_CURSOR_TAIL = 1013
+    private const val REQUEST_KEYPAD_CURSOR_OVERFLOW_LEFT = 1014
+    private const val REQUEST_KEYPAD_CURSOR_OVERFLOW_RIGHT = 1015
     private const val REQUEST_RECENT_LOAD_BASE = 1020
     private const val REQUEST_RECENT_CHAT_BASE = 1030
     private const val REQUEST_TEMPLATE_USE_BASE = 1040
     private const val REQUEST_TEMPLATE_COPY_BASE = 1050
     private const val REQUEST_KEYPAD_CHAR_BASE = 1060
+    private const val REQUEST_KEYPAD_TAP_CHAR_BASE = 1100
 
     private val RECENT_SLOTS = listOf(
       RecentSlotIds(
