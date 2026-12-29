@@ -172,16 +172,13 @@
     <string name="legal_terms_liability_body">Directline se proporciona \"tal cual\", sin garantías de ningún tipo. Directline no está afiliada con WhatsApp LLC ni con Meta Platforms, Inc., y no es responsable por servicios de terceros, disponibilidad de mensajería ni acciones realizadas en aplicaciones externas.</string>
 
     <!-- Home Screen Widget -->
-    <string name="widget_description">Cambia entre WhatsApp y WA Business, marca números en el teclado integrado, copia plantillas o abre chats recientes desde tu pantalla de inicio.</string>
+    <string name="widget_description">Cambia entre WhatsApp y WA Business, escribe números con el teclado de tu teléfono, copia plantillas o abre chats recientes desde tu pantalla de inicio.</string>
     <string name="widget_subtitle">Chat rápido de WhatsApp</string>
     <string name="widget_action_new_chat">Nuevo chat</string>
     <string name="widget_action_paste">Pegar número</string>
     <string name="widget_action_templates">Plantillas</string>
     <string name="widget_action_chat">Chat</string>
-    <string name="widget_tab_keypad">Teclado</string>
     <string name="widget_keypad_hint">Ingresa un número…</string>
-    <string name="widget_keypad_cursor_left">Mover cursor a la izquierda</string>
-    <string name="widget_keypad_cursor_right">Mover cursor a la derecha</string>
     <string name="widget_recent_chats">Recientes</string>
     <string name="widget_recents_empty">Tus chats recientes aparecerán aquí para abrir WhatsApp en un toque.</string>
     <string name="widget_recents_locked">El bloqueo de la app está activo. Los números recientes están ocultos por privacidad.</string>
