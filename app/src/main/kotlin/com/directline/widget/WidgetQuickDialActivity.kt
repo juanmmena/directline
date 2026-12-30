@@ -12,24 +12,21 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -38,14 +35,11 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentPaste
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -83,9 +77,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.directline.R
 import com.directline.core.designsystem.CountryPickerBottomSheet
-import com.directline.core.designsystem.DirectlineLogoMark
 import com.directline.core.designsystem.DirectlineMonoText
-import com.directline.core.designsystem.DirectlineSpacing
 import com.directline.core.designsystem.DirectlineTheme
 import com.directline.core.designsystem.resolveDarkTheme
 import com.directline.core.ui.PlatformActions
@@ -99,14 +91,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import java.util.Locale
 
 /**
- * Translucent floating quick-dial dialog launched from the Home Screen Widget so users
- * can type or edit phone numbers using Android's native keyboard with full cursor control,
- * validation, and 1-tap WhatsApp handoff right over the home screen.
+ * Transparent, undimmed host Activity launched from the Home Screen Widget to dock a slim
+ * single-line phone input bar directly above Android's native keyboard with zero modal chrome.
  */
 @AndroidEntryPoint
 class WidgetQuickDialActivity : ComponentActivity() {
 
   private val pendingAutoPasteText = MutableStateFlow<String?>(null)
+  private val openCountryPickerSignal = MutableStateFlow(false)
   private var awaitingClipboardPaste = false
 
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -118,11 +110,16 @@ class WidgetQuickDialActivity : ComponentActivity() {
       val viewModel: WidgetQuickDialViewModel = hiltViewModel()
       val state by viewModel.uiState.collectAsStateWithLifecycle()
       val autoPasteText by pendingAutoPasteText.collectAsStateWithLifecycle()
+      val openCountryPicker by openCountryPickerSignal.collectAsStateWithLifecycle()
       val darkTheme = resolveDarkTheme(state.themeMode)
 
       DisposableEffect(darkTheme) {
         enableEdgeToEdge(
-          statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+          statusBarStyle = if (darkTheme) {
+            SystemBarStyle.dark(Color.TRANSPARENT)
+          } else {
+            SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+          },
           navigationBarStyle = if (darkTheme) {
             SystemBarStyle.dark(Color.TRANSPARENT)
           } else {
@@ -178,9 +175,11 @@ class WidgetQuickDialActivity : ComponentActivity() {
         LocalConfiguration provides localizedConfig,
       ) {
         DirectlineTheme(themeMode = state.themeMode) {
-          WidgetQuickDialOverlay(
+          WidgetKeyboardDockedBar(
             state = state,
             validationMessage = viewModel.validationErrorText(state.validationResult).asString(),
+            openCountryPickerInitially = openCountryPicker,
+            onConsumeOpenCountryPicker = { openCountryPickerSignal.value = false },
             onAction = viewModel::onAction,
             onPasteClick = {
               val clipText = PlatformActions.readClipboardText(localizedContext).orEmpty()
@@ -216,6 +215,10 @@ class WidgetQuickDialActivity : ComponentActivity() {
         consumeClipboardPaste()
       }
     }
+    if (intent?.getBooleanExtra(EXTRA_OPEN_COUNTRY_PICKER, false) == true) {
+      intent.removeExtra(EXTRA_OPEN_COUNTRY_PICKER)
+      openCountryPickerSignal.value = true
+    }
   }
 
   private fun consumeClipboardPaste() {
@@ -228,13 +231,16 @@ class WidgetQuickDialActivity : ComponentActivity() {
 
   companion object {
     const val EXTRA_AUTO_PASTE = "com.directline.extra.QUICK_DIAL_AUTO_PASTE"
+    const val EXTRA_OPEN_COUNTRY_PICKER = "com.directline.extra.QUICK_DIAL_OPEN_COUNTRY_PICKER"
   }
 }
 
 @Composable
-private fun WidgetQuickDialOverlay(
+private fun WidgetKeyboardDockedBar(
   state: WidgetQuickDialUiState,
   validationMessage: String,
+  openCountryPickerInitially: Boolean,
+  onConsumeOpenCountryPicker: () -> Unit,
   onAction: (WidgetQuickDialAction) -> Unit,
   onPasteClick: () -> Unit,
   onDismiss: () -> Unit,
@@ -246,70 +252,95 @@ private fun WidgetQuickDialOverlay(
   val isValid = state.validationResult is PhoneNumberValidationResult.Valid
   val isPhoneError = state.phoneInput.isNotBlank() && !isValid
 
+  LaunchedEffect(openCountryPickerInitially) {
+    if (openCountryPickerInitially) {
+      showCountryPicker = true
+      onConsumeOpenCountryPicker()
+    }
+  }
+
   LaunchedEffect(Unit) {
-    focusRequester.requestFocus()
-    keyboardController?.show()
+    if (!openCountryPickerInitially) {
+      focusRequester.requestFocus()
+      keyboardController?.show()
+    }
   }
 
   Box(
     modifier = Modifier
       .fillMaxSize()
-      .statusBarsPadding()
-      .navigationBarsPadding()
-      .imePadding()
       .clickable(
         interactionSource = remember { MutableInteractionSource() },
         indication = null,
         onClick = onDismiss,
-      )
-      .padding(horizontal = 12.dp, vertical = 12.dp),
+      ),
     contentAlignment = Alignment.BottomCenter,
   ) {
     Surface(
       modifier = Modifier
         .fillMaxWidth()
-        .widthIn(max = 520.dp)
+        .imePadding()
+        .navigationBarsPadding()
         .clickable(
           interactionSource = remember { MutableInteractionSource() },
           indication = null,
           onClick = {},
         ),
-      shape = RoundedCornerShape(24.dp),
+      shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
       color = MaterialTheme.colorScheme.surface,
-      tonalElevation = 6.dp,
-      shadowElevation = 12.dp,
+      border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+      tonalElevation = 4.dp,
+      shadowElevation = 8.dp,
     ) {
       Column(
         modifier = Modifier
           .fillMaxWidth()
-          .padding(DirectlineSpacing.md),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+          .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
       ) {
-        // Header: Brand + Client Switcher + Close
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
+        // Compact status line shown only while typing
+        if (state.phoneInput.isNotBlank()) {
+          val validResult = state.validationResult as? PhoneNumberValidationResult.Valid
           Row(
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(horizontal = 4.dp)
+              .semantics { liveRegion = LiveRegionMode.Polite },
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.SpaceBetween,
           ) {
-            DirectlineLogoMark(size = 30.dp)
-            Text(
-              text = stringResource(R.string.widget_subtitle),
-              style = MaterialTheme.typography.titleMedium,
-              color = MaterialTheme.colorScheme.onSurface,
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis,
-            )
-          }
+            if (validResult != null) {
+              Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.weight(1f),
+              ) {
+                Icon(
+                  imageVector = Icons.Default.CheckCircle,
+                  contentDescription = stringResource(R.string.home_valid),
+                  tint = MaterialTheme.colorScheme.secondary,
+                  modifier = Modifier.size(14.dp),
+                )
+                Text(
+                  text = validResult.normalizedE164,
+                  style = DirectlineMonoText.labelCodeSm,
+                  fontWeight = FontWeight.SemiBold,
+                  color = MaterialTheme.colorScheme.primary,
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis,
+                )
+              }
+            } else {
+              Text(
+                text = validationMessage,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+              )
+            }
 
-          Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-          ) {
             Surface(
               modifier = Modifier
                 .clip(RoundedCornerShape(999.dp))
@@ -319,28 +350,17 @@ private fun WidgetQuickDialOverlay(
             ) {
               Text(
                 text = "${state.selectedClient.displayName} ⇄",
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary,
                 maxLines = 1,
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-              )
-            }
-
-            IconButton(
-              onClick = onDismiss,
-              modifier = Modifier.size(36.dp),
-            ) {
-              Icon(
-                imageVector = Icons.Default.Close,
-                contentDescription = stringResource(R.string.action_close),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
               )
             }
           }
         }
 
-        // Country Pill + Native Keyboard Phone Input
+        // Single-line keyboard-docked bar: Country Pill + Phone Input + Send
         val selectCountryLabel = stringResource(R.string.home_select_country)
         val countryLabel = stringResource(R.string.home_country)
         val countrySemantics = state.selectedCountry?.let {
@@ -349,12 +369,12 @@ private fun WidgetQuickDialOverlay(
 
         Row(
           modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.spacedBy(DirectlineSpacing.sm),
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
           verticalAlignment = Alignment.CenterVertically,
         ) {
           Surface(
             modifier = Modifier
-              .heightIn(min = 56.dp)
+              .height(52.dp)
               .clip(RoundedCornerShape(12.dp))
               .clickable { showCountryPicker = true }
               .semantics { contentDescription = countrySemantics },
@@ -362,7 +382,7 @@ private fun WidgetQuickDialOverlay(
             color = MaterialTheme.colorScheme.surfaceContainer,
           ) {
             Row(
-              modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+              modifier = Modifier.padding(horizontal = 10.dp),
               verticalAlignment = Alignment.CenterVertically,
               horizontalArrangement = Arrangement.Center,
             ) {
@@ -383,6 +403,7 @@ private fun WidgetQuickDialOverlay(
                 imageVector = Icons.Default.ArrowDropDown,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
               )
             }
           }
@@ -420,22 +441,22 @@ private fun WidgetQuickDialOverlay(
               },
             ),
             trailingIcon = {
-              Row(verticalAlignment = Alignment.CenterVertically) {
-                if (isValid) {
+              if (state.phoneInput.isNotEmpty()) {
+                IconButton(onClick = { onAction(WidgetQuickDialAction.ClearInput) }) {
                   Icon(
-                    imageVector = Icons.Default.CheckCircle,
-                    contentDescription = stringResource(R.string.home_valid),
-                    tint = MaterialTheme.colorScheme.secondary,
-                    modifier = Modifier.size(20.dp),
+                    imageVector = Icons.Default.Clear,
+                    contentDescription = stringResource(R.string.action_clear),
+                    modifier = Modifier.size(18.dp),
                   )
                 }
-                if (state.phoneInput.isNotEmpty()) {
-                  IconButton(onClick = { onAction(WidgetQuickDialAction.ClearInput) }) {
-                    Icon(
-                      imageVector = Icons.Default.Clear,
-                      contentDescription = stringResource(R.string.action_clear),
-                    )
-                  }
+              } else {
+                IconButton(onClick = onPasteClick) {
+                  Icon(
+                    imageVector = Icons.Default.ContentPaste,
+                    contentDescription = stringResource(R.string.action_paste),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                  )
                 }
               }
             },
@@ -444,80 +465,8 @@ private fun WidgetQuickDialOverlay(
               .weight(1f)
               .focusRequester(focusRequester),
           )
-        }
 
-        // Validation Feedback Row
-        if (state.phoneInput.isNotBlank()) {
-          val validResult = state.validationResult as? PhoneNumberValidationResult.Valid
-          Row(
-            modifier = Modifier
-              .fillMaxWidth()
-              .semantics { liveRegion = LiveRegionMode.Polite },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-          ) {
-            if (validResult != null) {
-              Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                modifier = Modifier.weight(1f),
-              ) {
-                Icon(
-                  imageVector = Icons.Default.Lock,
-                  contentDescription = null,
-                  tint = MaterialTheme.colorScheme.secondary,
-                  modifier = Modifier.size(14.dp),
-                )
-                Text(
-                  text = validResult.normalizedE164,
-                  style = DirectlineMonoText.labelCodeSm,
-                  fontWeight = FontWeight.SemiBold,
-                  color = MaterialTheme.colorScheme.primary,
-                  maxLines = 1,
-                  overflow = TextOverflow.Ellipsis,
-                )
-              }
-              Text(
-                text = stringResource(R.string.home_valid),
-                style = DirectlineMonoText.labelCodeSm,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.secondary,
-              )
-            } else {
-              Text(
-                text = validationMessage,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.weight(1f),
-              )
-            }
-          }
-        }
-
-        // Bottom Actions: Paste + Open in WhatsApp / WA Business
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.spacedBy(DirectlineSpacing.sm),
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
-          FilledTonalButton(
-            onClick = onPasteClick,
-            shape = RoundedCornerShape(14.dp),
-            modifier = Modifier.height(48.dp),
-          ) {
-            Icon(
-              imageVector = Icons.Default.ContentPaste,
-              contentDescription = null,
-              modifier = Modifier.size(16.dp),
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-              text = stringResource(R.string.action_paste),
-              maxLines = 1,
-            )
-          }
-
-          val launchLabel = stringResource(
+          val launchDescription = stringResource(
             if (state.selectedClient == WhatsAppClient.WHATSAPP_BUSINESS) {
               R.string.home_open_wa_business
             } else {
@@ -525,28 +474,22 @@ private fun WidgetQuickDialOverlay(
             },
           )
 
-          Button(
+          FilledIconButton(
             onClick = { onAction(WidgetQuickDialAction.LaunchWhatsApp) },
             enabled = isValid,
-            shape = RoundedCornerShape(14.dp),
-            colors = ButtonDefaults.buttonColors(
+            shape = CircleShape,
+            colors = IconButtonDefaults.filledIconButtonColors(
               containerColor = MaterialTheme.colorScheme.primary,
               contentColor = MaterialTheme.colorScheme.onPrimary,
+              disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+              disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             ),
-            modifier = Modifier
-              .weight(1f)
-              .height(48.dp),
+            modifier = Modifier.size(48.dp),
           ) {
             Icon(
               imageVector = Icons.AutoMirrored.Filled.Send,
-              contentDescription = null,
-              modifier = Modifier.size(18.dp),
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-              text = launchLabel,
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis,
+              contentDescription = launchDescription,
+              modifier = Modifier.size(20.dp),
             )
           }
         }

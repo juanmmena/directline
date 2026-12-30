@@ -35,8 +35,10 @@ class PreferencesRepositoryImpl @Inject constructor(
     DirectlineWidgetProvider.requestUpdate(context)
   }
 
-  override suspend fun setDefaultCountryIso(countryIso: String) =
+  override suspend fun setDefaultCountryIso(countryIso: String) {
     dataStore.setDefaultCountryIso(countryIso)
+    DirectlineWidgetProvider.requestUpdate(context)
+  }
 
   override suspend fun setDefaultMessagePrefix(prefix: String) =
     dataStore.setDefaultMessagePrefix(prefix)
