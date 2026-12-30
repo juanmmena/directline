@@ -4,5 +4,15 @@
         <item name="android:windowBackground">@color/directline_window_background</item>
     </style>
 
+    <style name="Theme.Directline.QuickDial" parent="Theme.Directline">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.45</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
     <color name="directline_window_background">#FAF8FF</color>
 </resources>

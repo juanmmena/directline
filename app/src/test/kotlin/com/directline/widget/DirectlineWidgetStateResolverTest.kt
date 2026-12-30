@@ -37,56 +37,61 @@ class DirectlineWidgetStateResolverTest {
     }
 
   @Test
-  fun `compact height marks widget compact and clears visible lists`() {
+  fun `compact height marks widget compact and hides tab bar and panels`() {
     val state = DirectlineWidgetStateResolver.resolve(
       defaultClient = WhatsAppClient.WHATSAPP,
       activeTab = WidgetTab.RECENT,
       appLockEnabled = false,
       recentHistory = sampleHistory(3),
       templates = sampleTemplates(3),
-      keypadInput = "+57300",
       minHeightDp = 120,
     )
 
     assertTrue(state.isCompact)
+    assertFalse(state.showTabBar)
+    assertFalse(state.showRecentsPanel)
+    assertFalse(state.showTemplatesPanel)
     assertTrue(state.recentItems.isEmpty())
     assertTrue(state.templateItems.isEmpty())
   }
 
   @Test
-  fun `app lock masks both recent numbers and templates while preserving keypad input`() {
+  fun `app lock masks both recent numbers and templates while showing lock notice`() {
     val state = DirectlineWidgetStateResolver.resolve(
       defaultClient = WhatsAppClient.WHATSAPP_BUSINESS,
-      activeTab = WidgetTab.KEYPAD,
+      activeTab = WidgetTab.TEMPLATES,
       appLockEnabled = true,
       recentHistory = sampleHistory(3),
       templates = sampleTemplates(3),
-      keypadInput = "+573001234567",
       minHeightDp = 240,
     )
 
     assertFalse(state.isCompact)
+    assertTrue(state.showTabBar)
+    assertFalse(state.showRecentsPanel)
+    assertTrue(state.showTemplatesPanel)
     assertEquals(WhatsAppClient.WHATSAPP_BUSINESS, state.defaultClient)
-    assertEquals(WidgetTab.KEYPAD, state.activeTab)
+    assertEquals(WidgetTab.TEMPLATES, state.activeTab)
     assertEquals(WidgetListSectionState.LOCKED, state.recentsState)
     assertEquals(WidgetListSectionState.LOCKED, state.templatesState)
     assertTrue(state.recentItems.isEmpty())
     assertTrue(state.templateItems.isEmpty())
-    assertEquals("+573001234567", state.keypadInput)
   }
 
   @Test
-  fun `empty history and templates return EMPTY states`() {
+  fun `empty history and empty templates hide tab bar and both panels`() {
     val state = DirectlineWidgetStateResolver.resolve(
       defaultClient = WhatsAppClient.WHATSAPP,
-      activeTab = WidgetTab.TEMPLATES,
+      activeTab = WidgetTab.RECENT,
       appLockEnabled = false,
       recentHistory = emptyList(),
       templates = emptyList(),
-      keypadInput = "",
-      minHeightDp = 180,
+      minHeightDp = 240,
     )
 
+    assertFalse(state.showTabBar)
+    assertFalse(state.showRecentsPanel)
+    assertFalse(state.showTemplatesPanel)
     assertEquals(WidgetListSectionState.EMPTY, state.recentsState)
     assertEquals(WidgetListSectionState.EMPTY, state.templatesState)
     assertTrue(state.recentItems.isEmpty())
@@ -94,27 +99,69 @@ class DirectlineWidgetStateResolverTest {
   }
 
   @Test
-  fun `medium height caps both recents and templates to 2 and normalizes blank previews`() {
+  fun `empty history with templates collapses recents panel without hiding templates tab`() {
+    val state = DirectlineWidgetStateResolver.resolve(
+      defaultClient = WhatsAppClient.WHATSAPP,
+      activeTab = WidgetTab.RECENT,
+      appLockEnabled = false,
+      recentHistory = emptyList(),
+      templates = sampleTemplates(2),
+      minHeightDp = 240,
+    )
+
+    assertTrue(state.showTabBar)
+    assertFalse(state.showRecentsPanel)
+    assertFalse(state.showTemplatesPanel)
+    assertEquals(WidgetListSectionState.EMPTY, state.recentsState)
+    assertEquals(WidgetListSectionState.ITEMS, state.templatesState)
+  }
+
+  @Test
+  fun `small height caps visible items to 1`() {
     val state = DirectlineWidgetStateResolver.resolve(
       defaultClient = WhatsAppClient.WHATSAPP,
       activeTab = WidgetTab.RECENT,
       appLockEnabled = false,
       recentHistory = sampleHistory(4),
       templates = sampleTemplates(4),
-      keypadInput = "",
       minHeightDp = 180,
     )
 
-    assertEquals(WidgetListSectionState.ITEMS, state.recentsState)
-    assertEquals(2, state.recentItems.size)
+    assertTrue(state.showRecentsPanel)
+    assertEquals(1, state.recentItems.size)
     assertEquals("+573001234561", state.recentItems[0].phoneNumber)
-    assertEquals("Hello 1", state.recentItems[0].messagePreview)
-    assertEquals("+573001234562", state.recentItems[1].phoneNumber)
-    assertNull(state.recentItems[1].messagePreview)
+  }
 
-    assertEquals(WidgetListSectionState.ITEMS, state.templatesState)
-    assertEquals(2, state.templateItems.size)
-    assertEquals("Template 1", state.templateItems[0].title)
+  @Test
+  fun `medium height caps visible items to 2 and normalizes blank previews`() {
+    val recentState = DirectlineWidgetStateResolver.resolve(
+      defaultClient = WhatsAppClient.WHATSAPP,
+      activeTab = WidgetTab.RECENT,
+      appLockEnabled = false,
+      recentHistory = sampleHistory(4),
+      templates = sampleTemplates(4),
+      minHeightDp = 230,
+    )
+
+    assertEquals(WidgetListSectionState.ITEMS, recentState.recentsState)
+    assertEquals(2, recentState.recentItems.size)
+    assertEquals("+573001234561", recentState.recentItems[0].phoneNumber)
+    assertEquals("Hello 1", recentState.recentItems[0].messagePreview)
+    assertEquals("+573001234562", recentState.recentItems[1].phoneNumber)
+    assertNull(recentState.recentItems[1].messagePreview)
+
+    val templatesState = DirectlineWidgetStateResolver.resolve(
+      defaultClient = WhatsAppClient.WHATSAPP,
+      activeTab = WidgetTab.TEMPLATES,
+      appLockEnabled = false,
+      recentHistory = sampleHistory(4),
+      templates = sampleTemplates(4),
+      minHeightDp = 230,
+    )
+
+    assertTrue(templatesState.showTemplatesPanel)
+    assertEquals(2, templatesState.templateItems.size)
+    assertEquals("Template 1", templatesState.templateItems[0].title)
   }
 
   @Test
@@ -127,68 +174,31 @@ class DirectlineWidgetStateResolverTest {
       InteractionHistory("5", "+573004444444", "Fourth", InteractionActionType.WHATSAPP_LAUNCH_ATTEMPT, 5L),
     )
 
-    val state = DirectlineWidgetStateResolver.resolve(
+    val recentState = DirectlineWidgetStateResolver.resolve(
       defaultClient = WhatsAppClient.WHATSAPP,
       activeTab = WidgetTab.RECENT,
       appLockEnabled = false,
       recentHistory = duplicated,
       templates = sampleTemplates(5),
-      keypadInput = "",
-      minHeightDp = 250,
+      minHeightDp = 290,
     )
 
-    assertEquals(WidgetListSectionState.ITEMS, state.recentsState)
-    assertEquals(3, state.recentItems.size)
+    assertEquals(WidgetListSectionState.ITEMS, recentState.recentsState)
+    assertEquals(3, recentState.recentItems.size)
     assertEquals(
       listOf("+573001111111", "+573002222222", "+573003333333"),
-      state.recentItems.map { it.phoneNumber },
+      recentState.recentItems.map { it.phoneNumber },
     )
-    assertEquals(3, state.templateItems.size)
-  }
 
-  @Test
-  fun `keypad cursor is clamped and visible char capacity scales with width and font scale`() {
-    val state = DirectlineWidgetStateResolver.resolve(
+    val templatesState = DirectlineWidgetStateResolver.resolve(
       defaultClient = WhatsAppClient.WHATSAPP,
-      activeTab = WidgetTab.KEYPAD,
+      activeTab = WidgetTab.TEMPLATES,
       appLockEnabled = false,
-      recentHistory = emptyList(),
-      templates = emptyList(),
-      keypadInput = "+57300123",
-      keypadCursor = 99,
-      minHeightDp = 240,
-      minWidthDp = 180,
-      fontScale = 1.0f,
+      recentHistory = duplicated,
+      templates = sampleTemplates(5),
+      minHeightDp = 290,
     )
 
-    assertEquals(9, state.keypadCursor)
-    assertTrue(state.keypadMaxVisibleChars >= DirectlineWidgetStateResolver.MIN_VISIBLE_KEYPAD_CHARS)
-    assertTrue(state.keypadMaxVisibleChars < WidgetKeypadEditor.MAX_LENGTH)
-
-    val wideState = DirectlineWidgetStateResolver.resolve(
-      defaultClient = WhatsAppClient.WHATSAPP,
-      activeTab = WidgetTab.KEYPAD,
-      appLockEnabled = false,
-      recentHistory = emptyList(),
-      templates = emptyList(),
-      keypadInput = "+57300123",
-      keypadCursor = 4,
-      minHeightDp = 240,
-      minWidthDp = 340,
-      fontScale = 1.0f,
-    )
-
-    assertEquals(4, wideState.keypadCursor)
-    assertTrue(wideState.keypadMaxVisibleChars > state.keypadMaxVisibleChars)
-
-    val largeFontChars = DirectlineWidgetStateResolver.maxVisibleKeypadCharsForWidth(
-      minWidthDp = 250,
-      fontScale = 1.5f,
-    )
-    val normalFontChars = DirectlineWidgetStateResolver.maxVisibleKeypadCharsForWidth(
-      minWidthDp = 250,
-      fontScale = 1.0f,
-    )
-    assertTrue(largeFontChars < normalFontChars)
+    assertEquals(3, templatesState.templateItems.size)
   }
 }

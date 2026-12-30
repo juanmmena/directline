@@ -37,40 +37,22 @@ class WidgetLaunchActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
 
-    val useKeypad = intent.getBooleanExtra(EXTRA_USE_KEYPAD, false)
     val explicitPhone = intent.getStringExtra(DirectlineWidgetProvider.EXTRA_PHONE_NUMBER)
 
     lifecycleScope.launch {
       try {
+        if (explicitPhone.isNullOrBlank()) return@launch
         val prefs = preferencesRepository.observePreferences().first()
         val localizedContext = createLocalizedContext(prefs.appLanguage)
-        val stateStore = DirectlineWidgetStateStore(this@WidgetLaunchActivity)
 
-        val result = if (useKeypad) {
-          val rawInput = stateStore.getKeypadInput()
-          launchWhatsAppUseCase(
-            rawPhoneNumber = rawInput,
-            selectedCountryIso = prefs.defaultCountryIso.ifBlank { null },
-            message = null,
-            targetClient = prefs.defaultClient,
-          )
-        } else if (!explicitPhone.isNullOrBlank()) {
-          launchWhatsAppUseCase.launchNormalized(
-            normalizedE164 = explicitPhone,
-            message = null,
-            targetClient = prefs.defaultClient,
-          )
-        } else {
-          null
-        }
+        val result = launchWhatsAppUseCase.launchNormalized(
+          normalizedE164 = explicitPhone,
+          message = null,
+          targetClient = prefs.defaultClient,
+        )
 
         when (result) {
-          is WhatsAppLaunchResult.LaunchInitiated -> {
-            if (useKeypad) {
-              stateStore.clearKeypad()
-              DirectlineWidgetProvider.requestUpdate(this@WidgetLaunchActivity)
-            }
-          }
+          is WhatsAppLaunchResult.LaunchInitiated -> Unit
 
           is WhatsAppLaunchResult.InvalidPhoneNumber -> {
             val msg = resolveValidationMessage(localizedContext, result.validationResult)
@@ -92,8 +74,6 @@ class WidgetLaunchActivity : ComponentActivity() {
           is WhatsAppLaunchResult.LaunchFailed -> {
             Toast.makeText(localizedContext, result.reason, Toast.LENGTH_SHORT).show()
           }
-
-          null -> Unit
         }
       } finally {
         finish()
@@ -125,9 +105,5 @@ class WidgetLaunchActivity : ComponentActivity() {
       setLayoutDirection(locale)
     }
     return createConfigurationContext(config)
-  }
-
-  companion object {
-    const val EXTRA_USE_KEYPAD = "com.directline.extra.USE_KEYPAD"
   }
 }
