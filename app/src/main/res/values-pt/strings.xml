@@ -172,19 +172,9 @@
     <string name="legal_terms_liability_body">O Directline é fornecido \"como está\", sem garantias de qualquer tipo. O Directline não é afiliado à WhatsApp LLC nem à Meta Platforms, Inc., e não se responsabiliza por serviços de terceiros, disponibilidade de mensagens ou ações realizadas em aplicativos externos.</string>
 
     <!-- Home Screen Widget -->
-    <string name="widget_description">Alterne entre WhatsApp e WA Business, digite números usando o teclado do celular, copie modelos ou abra conversas recentes na tela inicial.</string>
+    <string name="widget_description">Inicie uma conversa no WhatsApp ou WA Business direto da tela inicial com o teclado do celular, código do país e colar em um toque.</string>
     <string name="widget_subtitle">Chat rápido no WhatsApp</string>
-    <string name="widget_action_new_chat">Novo chat</string>
-    <string name="widget_action_paste">Colar número</string>
-    <string name="widget_action_templates">Modelos</string>
-    <string name="widget_action_chat">Chat</string>
     <string name="widget_keypad_hint">Digite o número…</string>
-    <string name="widget_recent_chats">Recentes</string>
-    <string name="widget_recents_empty">Suas conversas recentes aparecerão aqui para abrir o WhatsApp com um toque.</string>
-    <string name="widget_recents_locked">O bloqueio do app está ativo. Números recentes estão ocultos por privacidade.</string>
-    <string name="widget_templates_empty">Nenhum modelo salvo ainda. Toque para criar um no Directline.</string>
-    <string name="widget_templates_locked">O bloqueio do app está ativo. Os modelos estão ocultos por privacidade.</string>
-    <string name="widget_template_copied">Modelo copiado para a área de transferência.</string>
 
     <!-- Feedback & Validation Messages -->
     <string name="msg_shared_number_loaded">Número compartilhado carregado para revisão. Verifique o número e o país antes de abrir o WhatsApp.</string>

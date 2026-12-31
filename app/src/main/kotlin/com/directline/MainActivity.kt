@@ -1,6 +1,5 @@
 package com.directline
 
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
@@ -65,7 +64,6 @@ class MainActivity : FragmentActivity() {
   private val incomingSharedText = MutableStateFlow<String?>(null)
   private val pendingTabDestination = MutableStateFlow<DirectlineTab?>(null)
   private val incomingTemplateText = MutableStateFlow<String?>(null)
-  private var pendingClipboardPaste = false
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
@@ -272,13 +270,6 @@ class MainActivity : FragmentActivity() {
     extractSharedText(intent)
   }
 
-  override fun onWindowFocusChanged(hasFocus: Boolean) {
-    super.onWindowFocusChanged(hasFocus)
-    if (hasFocus && pendingClipboardPaste) {
-      consumePendingClipboardPaste()
-    }
-  }
-
   private fun extractSharedText(intent: Intent?) {
     if (intent?.action == Intent.ACTION_SEND && intent.type == "text/plain") {
       val shared = intent.getStringExtra(Intent.EXTRA_TEXT)
@@ -287,55 +278,10 @@ class MainActivity : FragmentActivity() {
       }
     }
     when (intent?.getStringExtra(DirectlineWidgetProvider.EXTRA_WIDGET_ACTION)) {
-      DirectlineWidgetProvider.ACTION_PASTE_NUMBER -> {
-        intent.removeExtra(DirectlineWidgetProvider.EXTRA_WIDGET_ACTION)
-        pendingClipboardPaste = true
-        if (hasWindowFocus()) {
-          consumePendingClipboardPaste()
-        }
-      }
-
-      DirectlineWidgetProvider.ACTION_OPEN_TEMPLATES -> {
-        intent.removeExtra(DirectlineWidgetProvider.EXTRA_WIDGET_ACTION)
-        pendingTabDestination.value = DirectlineTab.TEMPLATES
-      }
-
       DirectlineWidgetProvider.ACTION_NEW_CHAT -> {
         intent.removeExtra(DirectlineWidgetProvider.EXTRA_WIDGET_ACTION)
         pendingTabDestination.value = DirectlineTab.HOME
       }
-
-      DirectlineWidgetProvider.ACTION_LOAD_RECENT -> {
-        intent.removeExtra(DirectlineWidgetProvider.EXTRA_WIDGET_ACTION)
-        val phone = intent.getStringExtra(DirectlineWidgetProvider.EXTRA_PHONE_NUMBER)
-        intent.removeExtra(DirectlineWidgetProvider.EXTRA_PHONE_NUMBER)
-        if (!phone.isNullOrBlank()) {
-          incomingSharedText.value = phone
-        }
-      }
-
-      DirectlineWidgetProvider.ACTION_USE_TEMPLATE -> {
-        intent.removeExtra(DirectlineWidgetProvider.EXTRA_WIDGET_ACTION)
-        val templateContent = intent.getStringExtra(DirectlineWidgetProvider.EXTRA_TEMPLATE_CONTENT)
-        intent.removeExtra(DirectlineWidgetProvider.EXTRA_TEMPLATE_CONTENT)
-        if (!templateContent.isNullOrBlank()) {
-          incomingTemplateText.value = templateContent
-        }
-      }
-    }
-  }
-
-  private fun consumePendingClipboardPaste() {
-    pendingClipboardPaste = false
-    val clipboard = getSystemService(CLIPBOARD_SERVICE) as? ClipboardManager
-    val clip = clipboard?.primaryClip
-    val text = if (clip != null && clip.itemCount > 0) {
-      clip.getItemAt(0)?.coerceToText(this)?.toString()
-    } else {
-      null
-    }
-    if (!text.isNullOrBlank()) {
-      incomingSharedText.value = text
     }
   }
 }
