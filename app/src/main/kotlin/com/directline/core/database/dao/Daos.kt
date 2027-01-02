@@ -80,6 +80,9 @@ interface HistoryDao {
   @Query("DELETE FROM interaction_history WHERE id = :id")
   suspend fun deleteHistoryItem(id: String)
 
+  @Query("DELETE FROM interaction_history WHERE phoneNumberSnapshot = :phoneNumberSnapshot")
+  suspend fun deleteHistoryByPhone(phoneNumberSnapshot: String)
+
   @Query("DELETE FROM interaction_history")
   suspend fun clearHistory()
 }

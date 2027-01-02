@@ -112,7 +112,20 @@ fun HistoryScreen(
   Scaffold(
     contentWindowInsets = WindowInsets(0, 0, 0, 0),
     topBar = {
-      DirectlineTopBar(subtitle = stringResource(R.string.nav_history))
+      DirectlineTopBar(
+        subtitle = stringResource(R.string.nav_history),
+        actions = {
+          if (state.totalCount > 0) {
+            IconButton(onClick = { showClearConfirm = true }) {
+              Icon(
+                imageVector = Icons.Default.DeleteSweep,
+                contentDescription = stringResource(R.string.history_clear_all),
+                tint = MaterialTheme.colorScheme.error,
+              )
+            }
+          }
+        },
+      )
     },
   ) { innerPadding ->
     ReadableWidthContainer(modifier = Modifier.padding(innerPadding)) {

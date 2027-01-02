@@ -144,16 +144,19 @@ class DirectlineWidgetProvider : AppWidgetProvider() {
   ): RemoteViews {
     val views = RemoteViews(context.packageName, R.layout.widget_directline)
 
-    // Header & Client Switcher
-    views.setTextViewText(R.id.widget_title, localizedContext.getString(R.string.widget_subtitle))
-    views.setOnClickPendingIntent(
-      R.id.widget_header,
-      createMainActivityIntent(context, ACTION_NEW_CHAT, REQUEST_NEW_CHAT),
-    )
+    // Header, Client Switcher & Open App
+    val openAppIntent = createMainActivityIntent(context, ACTION_NEW_CHAT, REQUEST_NEW_CHAT)
+    views.setTextViewText(R.id.widget_title, localizedContext.getString(R.string.app_name))
+    views.setOnClickPendingIntent(R.id.widget_header, openAppIntent)
     views.setTextViewText(R.id.widget_btn_toggle_client, "${state.defaultClient.displayName} ⇄")
     views.setOnClickPendingIntent(
       R.id.widget_btn_toggle_client,
       createBroadcastIntent(context, BROADCAST_TOGGLE_CLIENT, REQUEST_TOGGLE_CLIENT),
+    )
+    views.setOnClickPendingIntent(R.id.widget_btn_open_app, openAppIntent)
+    views.setContentDescription(
+      R.id.widget_btn_open_app,
+      localizedContext.getString(R.string.widget_open_app),
     )
 
     // Country Pill + Phone Input Field
@@ -275,6 +278,7 @@ class DirectlineWidgetProvider : AppWidgetProvider() {
 
   companion object {
     const val EXTRA_WIDGET_ACTION = "com.directline.extra.WIDGET_ACTION"
+    const val EXTRA_PHONE_NUMBER = "com.directline.extra.PHONE_NUMBER"
     const val ACTION_NEW_CHAT = "new_chat"
 
     private const val BROADCAST_TOGGLE_CLIENT = "com.directline.widget.ACTION_TOGGLE_CLIENT"

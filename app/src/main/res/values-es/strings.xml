@@ -174,6 +174,7 @@
     <!-- Home Screen Widget -->
     <string name="widget_description">Inicia un chat en WhatsApp o WA Business desde tu pantalla de inicio con el teclado de tu teléfono, código de país y pegado en un toque.</string>
     <string name="widget_subtitle">Chat rápido de WhatsApp</string>
+    <string name="widget_open_app">Abrir app</string>
     <string name="widget_keypad_hint">Ingresa un número…</string>
 
     <!-- Feedback & Validation Messages -->
@@ -202,6 +203,7 @@
     <string name="msg_default_templates_added">Plantillas predeterminadas agregadas.</string>
     <string name="msg_history_reopening">Reabriendo %1$s para %2$s.</string>
     <string name="msg_history_invalid_snapshot">El número guardado no es válido.</string>
+    <string name="msg_history_item_deleted">Contacto eliminado del historial.</string>
     <string name="msg_history_cleared">Historial eliminado.</string>
     <string name="msg_default_client_set">App predeterminada cambiada a %1$s.</string>
     <string name="msg_default_message_updated">Mensaje predeterminado actualizado.</string>

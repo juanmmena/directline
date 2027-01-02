@@ -280,7 +280,12 @@ class MainActivity : FragmentActivity() {
     when (intent?.getStringExtra(DirectlineWidgetProvider.EXTRA_WIDGET_ACTION)) {
       DirectlineWidgetProvider.ACTION_NEW_CHAT -> {
         intent.removeExtra(DirectlineWidgetProvider.EXTRA_WIDGET_ACTION)
+        val prefillPhone = intent.getStringExtra(DirectlineWidgetProvider.EXTRA_PHONE_NUMBER)
+        intent.removeExtra(DirectlineWidgetProvider.EXTRA_PHONE_NUMBER)
         pendingTabDestination.value = DirectlineTab.HOME
+        if (!prefillPhone.isNullOrBlank()) {
+          incomingSharedText.value = prefillPhone
+        }
       }
     }
   }

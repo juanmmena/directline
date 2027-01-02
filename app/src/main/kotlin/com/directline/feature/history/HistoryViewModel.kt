@@ -128,6 +128,9 @@ class HistoryViewModel @Inject constructor(
   private fun deleteItem(id: String) {
     viewModelScope.launch {
       historyRepository.deleteHistoryItem(id)
+      effectsChannel.trySend(
+        HistoryUiEffect.ShowSnackbar(UiText.Resource(R.string.msg_history_item_deleted)),
+      )
     }
   }
 

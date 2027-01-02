@@ -75,4 +75,53 @@ class HistoryViewModelTest {
     assertEquals(UiText.Resource(R.string.msg_history_cleared), effect.message)
     collectJob.cancel()
   }
+
+  @Test
+  fun `deleteItem removes single entry and emits snackbar`() = runTest {
+    val historyRepo = FakeHistoryRepository(
+      listOf(
+        InteractionHistory(
+          id = "h1",
+          phoneNumberSnapshot = "+573001234567",
+          messagePreview = "Hi",
+          actionType = InteractionActionType.WHATSAPP_LAUNCH_ATTEMPT,
+          createdAt = 1_000L,
+        ),
+        InteractionHistory(
+          id = "h2",
+          phoneNumberSnapshot = "+573009876543",
+          messagePreview = "Hello",
+          actionType = InteractionActionType.WHATSAPP_LAUNCH_ATTEMPT,
+          createdAt = 2_000L,
+        ),
+      ),
+    )
+    val builder = WhatsAppDestinationBuilder(MessageEncoder())
+    val fakeIntent = object : AndroidIntentLauncher {
+      override fun launch(destination: WhatsAppDestination, targetClient: WhatsAppClient): WhatsAppLaunchResult =
+        WhatsAppLaunchResult.LaunchInitiated(destination, targetClient)
+    }
+    val parser = PhoneNumberParser()
+    val validator = PhoneNumberValidator(parser, PhoneNumberNormalizer(parser))
+    val vm = HistoryViewModel(
+      historyRepository = historyRepo,
+      preferencesRepository = FakePreferencesRepository(),
+      launchWhatsAppUseCase = LaunchWhatsAppUseCase(
+        WhatsAppLauncher(validator, builder, fakeIntent),
+        historyRepo,
+      ),
+      destinationBuilder = builder,
+      countryCodeProvider = CountryCodeProvider(),
+    )
+    val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
+
+    assertEquals(2, vm.uiState.value.totalCount)
+    vm.onAction(HistoryUiAction.DeleteItem("h1"))
+
+    assertEquals(1, vm.uiState.value.totalCount)
+    assertEquals("h2", vm.uiState.value.items.first().id)
+    val effect = vm.effects.first() as HistoryUiEffect.ShowSnackbar
+    assertEquals(UiText.Resource(R.string.msg_history_item_deleted), effect.message)
+    collectJob.cancel()
+  }
 }

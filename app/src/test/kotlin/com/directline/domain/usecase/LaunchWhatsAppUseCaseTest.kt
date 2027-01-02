@@ -57,6 +57,9 @@ class LaunchWhatsAppUseCaseTest {
       )
     }
     override suspend fun deleteHistoryItem(id: String) { recorded.removeAll { it.id == id } }
+    override suspend fun deleteHistoryByPhone(phoneNumberSnapshot: String) {
+      recorded.removeAll { it.phoneNumberSnapshot == phoneNumberSnapshot }
+    }
     override suspend fun clearHistory() { recorded.clear() }
   }
 

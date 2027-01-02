@@ -31,6 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.CheckCircle
@@ -75,6 +76,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.directline.MainActivity
 import com.directline.R
 import com.directline.core.designsystem.CountryPickerBottomSheet
 import com.directline.core.designsystem.DirectlineMonoText
@@ -187,6 +189,9 @@ class WidgetQuickDialActivity : ComponentActivity() {
                 viewModel.onAction(WidgetQuickDialAction.ApplyPastedText(clipText))
               }
             },
+            onOpenAppClick = {
+              openMainApp(state.phoneInput)
+            },
             onDismiss = { finish() },
           )
         }
@@ -221,6 +226,19 @@ class WidgetQuickDialActivity : ComponentActivity() {
     }
   }
 
+  private fun openMainApp(typedPhone: String) {
+    val openIntent = Intent(this, MainActivity::class.java).apply {
+      flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+      putExtra(DirectlineWidgetProvider.EXTRA_WIDGET_ACTION, DirectlineWidgetProvider.ACTION_NEW_CHAT)
+      val trimmed = typedPhone.trim()
+      if (trimmed.isNotEmpty()) {
+        putExtra(DirectlineWidgetProvider.EXTRA_PHONE_NUMBER, trimmed)
+      }
+    }
+    startActivity(openIntent)
+    finish()
+  }
+
   private fun consumeClipboardPaste() {
     awaitingClipboardPaste = false
     val text = PlatformActions.readClipboardText(this)?.trim().orEmpty()
@@ -243,6 +261,7 @@ private fun WidgetKeyboardDockedBar(
   onConsumeOpenCountryPicker: () -> Unit,
   onAction: (WidgetQuickDialAction) -> Unit,
   onPasteClick: () -> Unit,
+  onOpenAppClick: () -> Unit,
   onDismiss: () -> Unit,
 ) {
   val focusRequester = remember { FocusRequester() }
@@ -369,9 +388,21 @@ private fun WidgetKeyboardDockedBar(
 
         Row(
           modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          horizontalArrangement = Arrangement.spacedBy(6.dp),
           verticalAlignment = Alignment.CenterVertically,
         ) {
+          IconButton(
+            onClick = onOpenAppClick,
+            modifier = Modifier.size(40.dp),
+          ) {
+            Icon(
+              imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+              contentDescription = stringResource(R.string.widget_open_app),
+              tint = MaterialTheme.colorScheme.primary,
+              modifier = Modifier.size(20.dp),
+            )
+          }
+
           Surface(
             modifier = Modifier
               .height(52.dp)

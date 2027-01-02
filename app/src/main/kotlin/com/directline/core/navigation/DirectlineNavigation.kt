@@ -55,6 +55,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.directline.BuildConfig
 import com.directline.R
 import com.directline.core.ads.AdMobBanner
 import com.directline.core.designsystem.DirectlineLogoMark
@@ -141,9 +142,11 @@ fun DirectlineApp(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         bottomBar = {
           Column(modifier = Modifier.fillMaxWidth()) {
-            AdMobBanner(
-              modifier = if (showBottomBar) Modifier else Modifier.navigationBarsPadding(),
-            )
+            if (BuildConfig.ADS_ENABLED) {
+              AdMobBanner(
+                modifier = if (showBottomBar) Modifier else Modifier.navigationBarsPadding(),
+              )
+            }
             if (showBottomBar) {
               NavigationBar(
                 containerColor = MaterialTheme.colorScheme.surface,

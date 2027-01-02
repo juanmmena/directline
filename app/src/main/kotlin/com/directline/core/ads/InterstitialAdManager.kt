@@ -34,6 +34,7 @@ class InterstitialAdManager @Inject constructor(
   private var isLoading: Boolean = false
 
   fun preload(adUnitId: String = BuildConfig.ADMOB_INTERSTITIAL_AD_UNIT_ID) {
+    if (!BuildConfig.ADS_ENABLED || adUnitId.isBlank()) return
     if (interstitialAd != null || isLoading) return
     isLoading = true
 
@@ -67,6 +68,10 @@ class InterstitialAdManager @Inject constructor(
     interval: Int = DEFAULT_LAUNCH_INTERVAL,
     onComplete: () -> Unit,
   ) {
+    if (!BuildConfig.ADS_ENABLED || BuildConfig.ADMOB_INTERSTITIAL_AD_UNIT_ID.isBlank()) {
+      onComplete()
+      return
+    }
     val count = launchCounter.incrementAndGet()
     if (activity == null || count % interval != 0) {
       if (interstitialAd == null) preload()

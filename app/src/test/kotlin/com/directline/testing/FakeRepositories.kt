@@ -119,6 +119,10 @@ class FakeHistoryRepository(
     history.update { list -> list.filterNot { it.id == id } }
   }
 
+  override suspend fun deleteHistoryByPhone(phoneNumberSnapshot: String) {
+    history.update { list -> list.filterNot { it.phoneNumberSnapshot == phoneNumberSnapshot } }
+  }
+
   override suspend fun clearHistory() {
     history.value = emptyList()
   }
