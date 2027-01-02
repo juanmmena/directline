@@ -58,7 +58,7 @@ android {
     applicationId = "com.juanmanuel.directline"
     minSdk = 24
     targetSdk = 37
-    versionCode = 7
+    versionCode = 8
     versionName = "1.0.1"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -89,6 +89,7 @@ android {
       versionNameSuffix = "-dev"
       resValue("string", "app_name", "Directline Dev")
       buildConfigField("String", "ENVIRONMENT", "\"dev\"")
+      buildConfigField("Boolean", "ADS_ENABLED", "true")
       manifestPlaceholders["admobAppId"] = testAdmobAppId
       buildConfigField("String", "ADMOB_BANNER_AD_UNIT_ID", "\"$testAdmobBannerUnitId\"")
       buildConfigField("String", "ADMOB_INTERSTITIAL_AD_UNIT_ID", "\"$testAdmobInterstitialUnitId\"")
@@ -97,22 +98,28 @@ android {
       dimension = "environment"
       resValue("string", "app_name", "Directline")
       buildConfigField("String", "ENVIRONMENT", "\"prod\"")
+      // Mock ads are dev-only; uncomment real prod AdMob configuration below when ready:
+      buildConfigField("Boolean", "ADS_ENABLED", "false")
+      manifestPlaceholders["admobAppId"] = testAdmobAppId
+      buildConfigField("String", "ADMOB_BANNER_AD_UNIT_ID", "\"\"")
+      buildConfigField("String", "ADMOB_INTERSTITIAL_AD_UNIT_ID", "\"\"")
 
-      val prodAppId = resolveEnvProp("ADMOB_APP_ID", testAdmobAppId)
-      val prodBannerId = resolveEnvProp("ADMOB_BANNER_AD_UNIT_ID", testAdmobBannerUnitId)
-      val prodInterstitialId = resolveEnvProp("ADMOB_INTERSTITIAL_AD_UNIT_ID", testAdmobInterstitialUnitId)
-
-      manifestPlaceholders["admobAppId"] = prodAppId
-      buildConfigField("String", "ADMOB_BANNER_AD_UNIT_ID", "\"$prodBannerId\"")
-      buildConfigField("String", "ADMOB_INTERSTITIAL_AD_UNIT_ID", "\"$prodInterstitialId\"")
+      // val prodAppId = resolveEnvProp("ADMOB_APP_ID", testAdmobAppId)
+      // val prodBannerId = resolveEnvProp("ADMOB_BANNER_AD_UNIT_ID", testAdmobBannerUnitId)
+      // val prodInterstitialId = resolveEnvProp("ADMOB_INTERSTITIAL_AD_UNIT_ID", testAdmobInterstitialUnitId)
+      //
+      // manifestPlaceholders["admobAppId"] = prodAppId
+      // buildConfigField("String", "ADMOB_BANNER_AD_UNIT_ID", "\"$prodBannerId\"")
+      // buildConfigField("String", "ADMOB_INTERSTITIAL_AD_UNIT_ID", "\"$prodInterstitialId\"")
     }
   }
 
   buildTypes {
     debug {
-      manifestPlaceholders["admobAppId"] = testAdmobAppId
-      buildConfigField("String", "ADMOB_BANNER_AD_UNIT_ID", "\"$testAdmobBannerUnitId\"")
-      buildConfigField("String", "ADMOB_INTERSTITIAL_AD_UNIT_ID", "\"$testAdmobInterstitialUnitId\"")
+      // Test AdMob IDs are configured on the dev flavor only so prodDebug never shows mock ads:
+      // manifestPlaceholders["admobAppId"] = testAdmobAppId
+      // buildConfigField("String", "ADMOB_BANNER_AD_UNIT_ID", "\"$testAdmobBannerUnitId\"")
+      // buildConfigField("String", "ADMOB_INTERSTITIAL_AD_UNIT_ID", "\"$testAdmobInterstitialUnitId\"")
     }
     release {
       isMinifyEnabled = true

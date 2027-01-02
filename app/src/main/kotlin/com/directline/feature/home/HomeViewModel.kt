@@ -62,6 +62,8 @@ sealed interface HomeUiAction {
   data class ApplyRenderedTemplate(val renderedMessage: String) : HomeUiAction
   data object LaunchWhatsApp : HomeUiAction
   data class LaunchNormalized(val normalizedE164: String) : HomeUiAction
+  data class DeleteRecentContact(val phoneNumberSnapshot: String) : HomeUiAction
+  data object ClearAllHistory : HomeUiAction
   data object CopyLink : HomeUiAction
   data object ShareLink : HomeUiAction
 }
@@ -165,6 +167,8 @@ class HomeViewModel @Inject constructor(
       is HomeUiAction.ApplyRenderedTemplate -> applyRenderedTemplate(action.renderedMessage)
       HomeUiAction.LaunchWhatsApp -> launchWhatsApp()
       is HomeUiAction.LaunchNormalized -> launchNormalizedNumber(action.normalizedE164)
+      is HomeUiAction.DeleteRecentContact -> deleteRecentContact(action.phoneNumberSnapshot)
+      HomeUiAction.ClearAllHistory -> clearAllHistory()
       HomeUiAction.CopyLink -> copyCurrentLink()
       HomeUiAction.ShareLink -> shareCurrentLink()
     }
@@ -325,6 +329,24 @@ class HomeViewModel @Inject constructor(
         targetClient = current.selectedClient,
       )
       handleLaunchResult(result)
+    }
+  }
+
+  private fun deleteRecentContact(phoneNumberSnapshot: String) {
+    viewModelScope.launch {
+      historyRepository.deleteHistoryByPhone(phoneNumberSnapshot)
+      effectsChannel.trySend(
+        HomeUiEffect.ShowSnackbar(UiText.Resource(R.string.msg_history_item_deleted)),
+      )
+    }
+  }
+
+  private fun clearAllHistory() {
+    viewModelScope.launch {
+      historyRepository.clearHistory()
+      effectsChannel.trySend(
+        HomeUiEffect.ShowSnackbar(UiText.Resource(R.string.msg_history_cleared)),
+      )
     }
   }
 

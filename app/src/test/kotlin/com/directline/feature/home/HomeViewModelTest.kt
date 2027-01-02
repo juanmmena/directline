@@ -134,4 +134,45 @@ class HomeViewModelTest {
     assertEquals("+573002222222", recent[1].phoneNumberSnapshot)
     collectJob.cancel()
   }
+
+  @Test
+  fun `deleteRecentContact removes all entries for that contact without deleting others`() = runTest {
+    val vm = createViewModel()
+    val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
+
+    vm.onAction(HomeUiAction.PhoneChanged("+573001111111"))
+    vm.onAction(HomeUiAction.LaunchWhatsApp)
+    vm.onAction(HomeUiAction.LaunchWhatsApp)
+    vm.onAction(HomeUiAction.PhoneChanged("+573002222222"))
+    vm.onAction(HomeUiAction.LaunchWhatsApp)
+
+    assertEquals(2, vm.uiState.value.recentHistory.size)
+
+    vm.onAction(HomeUiAction.DeleteRecentContact("+573001111111"))
+
+    assertEquals(1, vm.uiState.value.recentHistory.size)
+    assertEquals("+573002222222", vm.uiState.value.recentHistory[0].phoneNumberSnapshot)
+    collectJob.cancel()
+  }
+
+  @Test
+  fun `clearAllHistory removes all recent contacts and emits snackbar`() = runTest {
+    val vm = createViewModel()
+    val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
+
+    vm.onAction(HomeUiAction.PhoneChanged("+573001111111"))
+    vm.onAction(HomeUiAction.LaunchWhatsApp)
+    vm.onAction(HomeUiAction.PhoneChanged("+573002222222"))
+    vm.onAction(HomeUiAction.LaunchWhatsApp)
+    // Drain launch snackbars
+    vm.effects.first()
+    vm.effects.first()
+
+    vm.onAction(HomeUiAction.ClearAllHistory)
+
+    assertTrue(vm.uiState.value.recentHistory.isEmpty())
+    val effect = vm.effects.first() as HomeUiEffect.ShowSnackbar
+    assertEquals(UiText.Resource(R.string.msg_history_cleared), effect.message)
+    collectJob.cancel()
+  }
 }

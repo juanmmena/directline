@@ -36,6 +36,7 @@ interface HistoryRepository {
     messagePreview: String?,
   )
   suspend fun deleteHistoryItem(id: String)
+  suspend fun deleteHistoryByPhone(phoneNumberSnapshot: String)
   suspend fun clearHistory()
 }
 

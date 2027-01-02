@@ -42,6 +42,10 @@ class HistoryRepositoryImpl @Inject constructor(
     historyDao.deleteHistoryItem(id)
   }
 
+  override suspend fun deleteHistoryByPhone(phoneNumberSnapshot: String) {
+    historyDao.deleteHistoryByPhone(phoneNumberSnapshot)
+  }
+
   override suspend fun clearHistory() {
     historyDao.clearHistory()
   }

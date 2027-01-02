@@ -45,10 +45,10 @@
                     android:id="@+id/widget_title"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
+                    android:layout_marginStart="8dp"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="@string/widget_subtitle"
+                    android:text="@string/app_name"
                     android:textColor="@color/widget_on_surface"
                     android:textSize="15sp"
                     android:textStyle="bold" />
@@ -59,7 +59,7 @@
                 android:id="@+id/widget_btn_toggle_client"
                 android:layout_width="wrap_content"
                 android:layout_height="28dp"
-                android:layout_marginStart="8dp"
+                android:layout_marginStart="6dp"
                 android:background="@drawable/widget_badge_bg"
                 android:ellipsize="end"
                 android:gravity="center"
@@ -68,6 +68,23 @@
                 android:text="WhatsApp ⇄"
                 android:textColor="@color/widget_primary"
                 android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <!-- Explicit button to open the full Directline app -->
+            <TextView
+                android:id="@+id/widget_btn_open_app"
+                android:layout_width="wrap_content"
+                android:layout_height="28dp"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/widget_badge_bg"
+                android:contentDescription="@string/widget_open_app"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="1"
+                android:paddingHorizontal="9dp"
+                android:text="↗"
+                android:textColor="@color/widget_on_surface"
+                android:textSize="13sp"
                 android:textStyle="bold" />
         </LinearLayout>
 

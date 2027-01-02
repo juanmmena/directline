@@ -20,9 +20,11 @@ class DirectlineApplication : Application() {
 
   override fun onCreate() {
     super.onCreate()
-    appScope.launch {
-      MobileAds.initialize(this@DirectlineApplication) {
-        interstitialAdManager.preload()
+    if (BuildConfig.ADS_ENABLED) {
+      appScope.launch {
+        MobileAds.initialize(this@DirectlineApplication) {
+          interstitialAdManager.preload()
+        }
       }
     }
   }

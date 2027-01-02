@@ -24,8 +24,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -33,6 +38,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,6 +51,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -57,7 +65,6 @@ import com.directline.core.designsystem.DirectlineSpacing
 import com.directline.core.designsystem.DirectlineTopBar
 import com.directline.core.designsystem.EmptyStateCard
 import com.directline.core.designsystem.ReadableWidthContainer
-import com.directline.core.designsystem.SectionHeader
 import com.directline.core.designsystem.StatusBanner
 import com.directline.core.ui.PlatformActions
 import com.directline.core.ui.asString
@@ -90,6 +97,8 @@ fun HomeScreen(
   var showCountryPicker by rememberSaveable { mutableStateOf(false) }
   var showTemplatePicker by rememberSaveable { mutableStateOf(false) }
   var templateToFillId by rememberSaveable { mutableStateOf<String?>(null) }
+  var pendingDeleteRecentPhone by rememberSaveable { mutableStateOf<String?>(null) }
+  var showClearHistoryConfirm by rememberSaveable { mutableStateOf(false) }
   val templateToFill = remember(templateToFillId, state.templates) {
     templateToFillId?.let { id -> state.templates.firstOrNull { it.id == id } }
   }
@@ -188,10 +197,10 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(DirectlineSpacing.sm),
           ) {
             item(key = "recent_header") {
-              SectionHeader(
-                title = stringResource(R.string.home_recent_destinations),
-                actionLabel = if (state.recentHistory.isNotEmpty()) stringResource(R.string.action_see_all) else null,
-                onActionClick = if (state.recentHistory.isNotEmpty()) onNavigateToHistory else null,
+              RecentDestinationsHeader(
+                hasItems = state.recentHistory.isNotEmpty(),
+                onClearAll = { showClearHistoryConfirm = true },
+                onSeeAll = onNavigateToHistory,
               )
             }
 
@@ -215,6 +224,7 @@ fun HomeScreen(
                       ),
                     )
                   },
+                  onDelete = { pendingDeleteRecentPhone = item.phoneNumberSnapshot },
                   onLaunch = {
                     onBeforeWhatsAppLaunch {
                       viewModel.onAction(HomeUiAction.LaunchNormalized(item.phoneNumberSnapshot))
@@ -257,10 +267,10 @@ fun HomeScreen(
             }
 
             item(key = "recent_header") {
-              SectionHeader(
-                title = stringResource(R.string.home_recent_destinations),
-                actionLabel = if (state.recentHistory.isNotEmpty()) stringResource(R.string.action_see_all) else null,
-                onActionClick = if (state.recentHistory.isNotEmpty()) onNavigateToHistory else null,
+              RecentDestinationsHeader(
+                hasItems = state.recentHistory.isNotEmpty(),
+                onClearAll = { showClearHistoryConfirm = true },
+                onSeeAll = onNavigateToHistory,
               )
             }
 
@@ -284,6 +294,7 @@ fun HomeScreen(
                       ),
                     )
                   },
+                  onDelete = { pendingDeleteRecentPhone = item.phoneNumberSnapshot },
                   onLaunch = {
                     onBeforeWhatsAppLaunch {
                       viewModel.onAction(HomeUiAction.LaunchNormalized(item.phoneNumberSnapshot))
@@ -338,6 +349,98 @@ fun HomeScreen(
       },
       onDismiss = { templateToFillId = null },
     )
+  }
+
+  pendingDeleteRecentPhone?.let { phone ->
+    AlertDialog(
+      onDismissRequest = { pendingDeleteRecentPhone = null },
+      title = { Text(stringResource(R.string.history_delete_title)) },
+      text = { Text(stringResource(R.string.history_delete_body, phone)) },
+      confirmButton = {
+        Button(
+          onClick = {
+            viewModel.onAction(HomeUiAction.DeleteRecentContact(phone))
+            pendingDeleteRecentPhone = null
+          },
+          colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.error,
+            contentColor = MaterialTheme.colorScheme.onError,
+          ),
+        ) {
+          Text(stringResource(R.string.action_delete))
+        }
+      },
+      dismissButton = {
+        TextButton(onClick = { pendingDeleteRecentPhone = null }) {
+          Text(stringResource(R.string.action_cancel))
+        }
+      },
+    )
+  }
+
+  if (showClearHistoryConfirm) {
+    AlertDialog(
+      onDismissRequest = { showClearHistoryConfirm = false },
+      title = { Text(stringResource(R.string.history_clear_confirm_title)) },
+      text = { Text(stringResource(R.string.history_clear_confirm_body)) },
+      confirmButton = {
+        Button(
+          onClick = {
+            viewModel.onAction(HomeUiAction.ClearAllHistory)
+            showClearHistoryConfirm = false
+          },
+          colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.error,
+            contentColor = MaterialTheme.colorScheme.onError,
+          ),
+        ) {
+          Text(stringResource(R.string.history_clear_all))
+        }
+      },
+      dismissButton = {
+        TextButton(onClick = { showClearHistoryConfirm = false }) {
+          Text(stringResource(R.string.action_cancel))
+        }
+      },
+    )
+  }
+}
+
+@Composable
+private fun RecentDestinationsHeader(
+  hasItems: Boolean,
+  onClearAll: () -> Unit,
+  onSeeAll: () -> Unit,
+) {
+  Row(
+    modifier = Modifier.fillMaxWidth(),
+    horizontalArrangement = Arrangement.SpaceBetween,
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Text(
+      text = stringResource(R.string.home_recent_destinations),
+      style = MaterialTheme.typography.titleMedium,
+      color = MaterialTheme.colorScheme.onSurface,
+      modifier = Modifier
+        .weight(1f)
+        .semantics { heading() },
+      maxLines = 1,
+      overflow = TextOverflow.Ellipsis,
+    )
+    if (hasItems) {
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = onClearAll) {
+          Icon(
+            imageVector = Icons.Default.DeleteSweep,
+            contentDescription = stringResource(R.string.history_clear_all),
+            tint = MaterialTheme.colorScheme.error,
+          )
+        }
+        TextButton(onClick = onSeeAll) {
+          Text(text = stringResource(R.string.action_see_all))
+        }
+      }
+    }
   }
 }
 
@@ -396,6 +499,7 @@ private fun DirectChatContent(
 private fun RecentHistoryCard(
   item: InteractionHistory,
   onPrefill: () -> Unit,
+  onDelete: () -> Unit,
   onLaunch: () -> Unit,
 ) {
   val label = item.phoneNumberSnapshot
@@ -449,6 +553,13 @@ private fun RecentHistoryCard(
           text = formattedTime,
           style = MaterialTheme.typography.labelSmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
+      IconButton(onClick = onDelete) {
+        Icon(
+          imageVector = Icons.Default.DeleteOutline,
+          contentDescription = stringResource(R.string.history_delete_body, label),
+          tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
       }
       IconButton(onClick = onLaunch) {

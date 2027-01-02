@@ -21,7 +21,7 @@ fun AdMobBanner(
   modifier: Modifier = Modifier,
   adUnitId: String = BuildConfig.ADMOB_BANNER_AD_UNIT_ID,
 ) {
-  if (LocalInspectionMode.current) return
+  if (LocalInspectionMode.current || !BuildConfig.ADS_ENABLED || adUnitId.isBlank()) return
 
   val context = LocalContext.current
 
